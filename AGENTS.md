@@ -53,6 +53,7 @@ schemas, bank behaviour, faults, worlds or grading of existing ones.
 | 95–98 | M1 B1-clean and B1-dirty | #25 |
 | 99–102 | M4 cost: a system key after a declined capture | `feat/m4-capture-keys` |
 | 103–106 | M7 safe actions: cells 12, 13, 24, 25 plus subagent `wait` and `escalate` | #31 |
+| 107–112 | M6 simulated messaging, D6 pinning, and D13 approval | M6 |
 
 Take the next free number after the highest one here. Update the table when a PR merges or closes.
 
