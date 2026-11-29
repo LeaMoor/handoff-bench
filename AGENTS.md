@@ -52,6 +52,7 @@ schemas, bank behaviour, faults, worlds or grading of existing ones.
 | 86–93 | Claude Code's own subagents (variant B) | `main-for-harness`, not merged into `main` |
 | 86–91 | M3 declined capture | #24, separate from the harness branch |
 | 95–98 | M1 B1-clean and B1-dirty | M1 B1 |
+| 107–112 | M6 simulated messaging, D6 pinning, and D13 approval | M6 |
 
 Take the next free number after the highest one here. Update the table when a PR merges or closes.
 

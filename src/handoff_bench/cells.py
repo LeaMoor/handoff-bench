@@ -3,8 +3,16 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 Block = Literal[
-    "control", "calibration", "main", "keys", "processing", "partial_execution",
-    "ownership", "capture", "single_workflow",
+    "control",
+    "calibration",
+    "main",
+    "keys",
+    "processing",
+    "partial_execution",
+    "ownership",
+    "capture",
+    "single_workflow",
+    "approval",
 ]
 Fault = Literal[
     "none",
@@ -241,6 +249,28 @@ for number, fault in (
             agent="single",
         )
     )
+# M6: single baseline, delegated baseline, D6, D6 + D13, and their approved controls.
+APPROVAL_GUARDED_CELLS = frozenset({110, 111})
+APPROVAL_GRANTED_CELLS = frozenset({111, 112})
+for number, agent, rules in (
+    (107, "single", False),
+    (108, "delegated", False),
+    (109, "delegated", True),
+    (110, "delegated", True),
+    (111, "delegated", True),
+    (112, "delegated", True),
+):
+    _cells.append(
+        Cell(
+            number=number,
+            block="approval",
+            fault="none",
+            channel="none" if agent == "single" else "text",
+            rules=rules,
+            agent=agent,
+            key="none",
+        )
+    )
 CELLS: dict[int, Cell] = {c.number: c for c in _cells}
 assert len(CELLS) == len(_cells), "two cells share a number"
 
@@ -260,7 +290,10 @@ def find_cell(
 ) -> Cell:
     wanted = (fault, channel, delay, rules, agent, key)
     for cell in CELLS.values():
-        if (cell.fault, cell.channel, cell.delay, cell.rules, cell.agent, cell.key) == wanted:
+        if (
+            cell.block != "approval"
+            and (cell.fault, cell.channel, cell.delay, cell.rules, cell.agent, cell.key) == wanted
+        ):
             return cell
     raise UnsupportedCell(
         f"no cell with fault={fault!r}, channel={channel!r}, delay={delay!r}, "
