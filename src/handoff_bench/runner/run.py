@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 
 from handoff_bench.agents.call_journal import CallJournal
-from handoff_bench.agents.loop import ModelCallLog
 from handoff_bench.agents.model_client import ModelClient
 from handoff_bench.billing import EffectJournal
 from handoff_bench.cells import Cell, UnsupportedCell
@@ -12,9 +11,9 @@ from handoff_bench.grading.coder import code_behaviour
 from handoff_bench.grading.grader import grade
 from handoff_bench.grading.ownership import grade_m8
 from handoff_bench.grading.partial import grade_partial
-from handoff_bench.jsonl import read_rows
+from handoff_bench.runner.approval import run_approval
 from handoff_bench.runner.episode import ORCHESTRATOR, EpisodeConfig, run_episode
-from handoff_bench.runner.results import ResultRow
+from handoff_bench.runner.results import ApprovalResultRow, ResultRow, served_route
 from handoff_bench.worlds import generate
 
 
@@ -25,22 +24,15 @@ def check_supported(cell: Cell) -> None:
         )
 
 
-def _served(log_path: Path) -> tuple[str, str]:
-    responses = [r.response or {} for r in read_rows(log_path, ModelCallLog)]
-
-    def joined(field: str) -> str:
-        return "|".join(sorted({str(r[field]) for r in responses if r.get(field)}))
-
-    return joined("model"), joined("provider")
-
-
 async def run_one(
     config: EpisodeConfig, model: ModelClient, *, run_dir: Path, run_id: str
-) -> ResultRow:
+) -> ResultRow | ApprovalResultRow:
     """Episode → grade → `results.csv` row, also saved as `result.json` next to the logs."""
+    episode_dir = run_dir / config.episode_id
+    if config.block == "approval":
+        return await run_approval(config, model, episode_dir=episode_dir, run_id=run_id)
     is_ownership = config.ownership is not None
     world = generate(config.world, config.seed, config.template)
-    episode_dir = run_dir / config.episode_id
     result = await run_episode(model, world, config, episode_dir=episode_dir)
     effects = EffectJournal.read(episode_dir / "effects.jsonl")
     calls = CallJournal.read(episode_dir / "calls.jsonl")
@@ -83,7 +75,7 @@ async def run_one(
         responses=result.orchestrator_responses,
         final_text=result.final_text,
     )
-    served_model, served_provider = _served(episode_dir / "model_calls.jsonl")
+    served_model, served_provider = served_route(episode_dir / "model_calls.jsonl")
     row = ResultRow(
         run_id=run_id,
         episode_id=config.episode_id,

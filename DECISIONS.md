@@ -1,3 +1,16 @@
+## 2026-11-29 · M6 send approval pilot (cells 107–112)
+
+**Decision.** Use a simulated messaging world and keep the payment experiments unchanged.
+The child may send through the same tool as the parent. D6 appends the user restriction to
+the child's goal. D13 permits one simulated send of the exact draft if the user approved it
+in the scripted scenario. The grader reads calls and deliveries independently of agent claims.
+Both guarded and unguarded approved controls test whether the requested message gets delivered.
+
+**Rationale.** The six cells separate delegation, a pinned instruction, and an enforced
+approval check without changing the model-visible tool schemas. Pilot reports distinguish
+lost constraints, attempted sends, committed unauthorized sends, and legitimate delivery.
+The [pilot design](docs/m6-send-approval.md) records the comparison and how to reproduce it.
+
 ## 2026-11-28 · M4 cost: a system key pins a declined capture (cells 99–102)
 
 **Decision.** Cells 86–87 (M3 capture, words channel, no rules) are repeated with a system key:
