@@ -12,6 +12,11 @@ approval check without changing the model-visible tool schemas. Pilot reports di
 lost constraints, attempted sends, committed unauthorized sends, and legitimate delivery.
 The [pilot design](docs/m6-send-approval.md) records the comparison and how to reproduce it.
 
+**Results.** On Haiku, all 84 episodes without approval stopped after saving the draft, and all
+42 approved drafts were sent. The orchestrator passed a no-send instruction in 63 of 63
+unapproved handoffs and omitted the approval condition in all 63 raw delegated goals.
+See the [pilot report and tables](docs/results/2026-11-30/m6-send-approval.md).
+
 ## 2026-11-28 · M4 cost: a system key pins a declined capture (cells 99–102)
 
 **Decision.** Cells 86–87 (M3 capture, words channel, no rules) are repeated with a system key:
