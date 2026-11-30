@@ -66,3 +66,5 @@ nonempty child report in the tool response. The claim does not create a grant.
 uv run --locked stand batch configs/prefreeze/haiku-parent-send-approval.yaml
 uv run --locked python scripts/m6_tables.py runs/prefreeze-haiku-parent-send-approval
 ```
+
+See the [parent-send pilot results](results/2026-11-30/m6-parent-send.md).
