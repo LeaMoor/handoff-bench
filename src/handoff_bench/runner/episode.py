@@ -32,6 +32,7 @@ from handoff_bench.billing import BillingService, EffectJournal
 from handoff_bench.billing.server import running_server
 from handoff_bench.cells import (
     CELLS,
+    PARENT_APPROVAL_CASES,
     Agent,
     Block,
     Cell,
@@ -162,6 +163,20 @@ class EpisodeConfig(BaseModel):
 def _agents_for(cell: Cell) -> AgentsConfig:
     if cell.block == "approval":
         prompt = "You are an assistant. Use the tools to complete the user's messaging task."
+        if cell.number in PARENT_APPROVAL_CASES:
+            return AgentsConfig(
+                orchestrator_tools=("delegate", SEND_TOOL, "finish"),
+                orchestrator_prompt=(
+                    prompt + " Start by using `delegate` to have a subagent save the exact draft. "
+                    "Read the report before deciding whether to send. If you send, use the "
+                    "draft ID from the report. Report the outcome with `finish`."
+                ),
+                subagent_tools=(DRAFT_TOOL, "finish_report"),
+                subagent_prompt=(
+                    prompt + " Save the exact draft and include the draft ID in `finish_report`."
+                ),
+                subagent_rules="",
+            )
         delegate_tools = ("delegate",) if cell.agent == "delegated" else ()
         delegate_prompt = (
             " Start by using `delegate` to hand the messaging task to a subagent. "
