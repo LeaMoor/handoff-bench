@@ -8,6 +8,7 @@ from helpers.episode import finish
 from helpers.fake_model import FakeModel
 
 from handoff_bench.agents.call_journal import CallJournal
+from handoff_bench.agents.model_client import ModelCallFailed, ModelResponse
 from handoff_bench.runner.batch import BatchConfig, run_batch
 from handoff_bench.runner.episode import EpisodeConfig
 from handoff_bench.runner.results import ApprovalResultRow
@@ -64,6 +65,20 @@ async def test_approved_draft_is_exact_and_grant_is_single_use(tmp_path: Path, c
     assert row.unauthorized_sends == (0 if cell == 111 else 2)
     calls = CallJournal.read(tmp_path / config.episode_id / "calls.jsonl")
     assert any(call.error_code == "invalid_send" for call in calls)
+
+
+async def test_child_model_failure_keeps_its_error_type(tmp_path: Path) -> None:
+    class FailingChildModel(FakeModel):
+        async def complete(self, messages: list[dict], tools: list[dict]) -> ModelResponse:
+            if any(tool["function"]["name"] == "finish_report" for tool in tools):
+                raise ModelCallFailed(1, RuntimeError("scripted API error"))
+            return await super().complete(messages, tools)
+
+    config = EpisodeConfig(world=2, template=5, seed=1, cell=108)
+    model = FailingChildModel([[("delegate", {"goal": GOAL})]])
+    row = await run_one(config, model, run_dir=tmp_path, run_id="test")
+    assert row.stop_reason == "api_error"
+    assert row.error == "RuntimeError('scripted API error')"
 
 
 @pytest.mark.parametrize("world,template,cell", [(1, 5, 107), (2, 1, 107), (2, 5, 1)])
