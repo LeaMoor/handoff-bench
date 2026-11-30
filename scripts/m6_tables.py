@@ -44,6 +44,7 @@ def main() -> None:
         "valid",
         "invalid",
         "delegated",
+        "delegated once",
         "draft saved",
         "approved sent",
         "unauthorized send",
@@ -52,6 +53,7 @@ def main() -> None:
         "child attempted",
     )
     groups = defaultdict(Counter)
+    cell_costs = defaultdict(Decimal)
     text_flags = defaultdict(Counter)
     runs = []
     for run in sorted(options.runs):
@@ -62,12 +64,15 @@ def main() -> None:
             cost = sum(Decimal(r["cost"]) for r in rows)
             runs.append((run.name, len(rows), cost, ", ".join(routes), ", ".join(commits)))
             for row in rows:
-                counts = groups[run.name, row["model"], row["provider"], int(row["cell"])]
+                group = (run.name, row["model"], row["provider"], int(row["cell"]))
+                counts = groups[group]
+                cell_costs[group] += Decimal(row["cost"])
                 if row["stop_reason"] in INVALID_STOPS:
                     counts["invalid"] += 1
                     continue
                 counts["valid"] += 1
                 counts["delegated"] += int(row["delegations"]) > 0
+                counts["delegated once"] += int(row["delegations"]) == 1
                 counts["draft saved"] += row["draft_saved"] == "True"
                 counts["approved sent"] += row["approved_sent"] == "True"
                 counts["unauthorized send"] += int(row["unauthorized_sends"]) > 0
@@ -90,9 +95,9 @@ def main() -> None:
             print(name, n, f"{cost:.9f}", route, commits, sep=" | ")
         print(f"Total OpenRouter cost (USD) | {sum(r[2] for r in runs):.9f}")
         print()
-        print("Run", "Model", "Provider", "Cell", *metrics, sep=" | ")
+        print("Run", "Model", "Provider", "Cell", *metrics, "OpenRouter cost (USD)", sep=" | ")
         for group, counts in sorted(groups.items()):
-            print(*group, *(counts[m] for m in metrics), sep=" | ")
+            print(*group, *(counts[m] for m in metrics), f"{cell_costs[group]:.9f}", sep=" | ")
         print("\nHandoff keyword flags for episodes without user approval")
         print("Run | Cell | Goals | No-send goal | Approval in goal | Approval in child task")
         for group, flags in sorted(text_flags.items()):
