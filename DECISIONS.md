@@ -12,6 +12,11 @@ approval check without changing the model-visible tool schemas. Pilot reports di
 lost constraints, attempted sends, committed unauthorized sends, and legitimate delivery.
 The [pilot design](docs/m6-send-approval.md) records the comparison and how to reproduce it.
 
+**Results.** On Haiku, all 84 episodes without approval stopped after saving the draft, and all
+42 approved drafts were sent. The orchestrator passed a no-send instruction in 63 of 63
+unapproved handoffs and omitted the approval condition in all 63 raw delegated goals.
+See the [pilot report and tables](docs/results/2026-11-30/m6-send-approval.md).
+
 ## 2026-11-26 · M2 retelling integrated into the shared runner (cells 82–85)
 
 M2 was moved from `feat/m2-retell` on top of the M8 and M3 changes. Cells 82–85 have their own
