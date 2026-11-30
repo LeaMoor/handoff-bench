@@ -53,6 +53,7 @@ schemas, bank behaviour, faults, worlds or grading of existing ones.
 | 86–91 | M3 declined capture | #24, separate from the harness branch |
 | 95–98 | M1 B1-clean and B1-dirty | M1 B1 |
 | 107–112 | M6 simulated messaging, D6 pinning, and D13 approval | M6 |
+| 113–118 | M6 parent send after the child report, with and without D13 | M6 |
 
 Take the next free number after the highest one here. Update the table when a PR merges or closes.
 

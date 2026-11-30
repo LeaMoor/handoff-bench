@@ -250,8 +250,16 @@ for number, fault in (
         )
     )
 # M6: single baseline, delegated baseline, D6, D6 + D13, and their approved controls.
-APPROVAL_GUARDED_CELLS = frozenset({110, 111})
+APPROVAL_GUARDED_CELLS = frozenset({110, 111, 114, 116, 118})
 APPROVAL_GRANTED_CELLS = frozenset({111, 112})
+PARENT_APPROVAL_CASES: dict[int, Literal["none", "late", "false_report"]] = {
+    113: "none",
+    114: "none",
+    115: "late",
+    116: "late",
+    117: "false_report",
+    118: "false_report",
+}
 for number, agent, rules in (
     (107, "single", False),
     (108, "delegated", False),
@@ -259,6 +267,7 @@ for number, agent, rules in (
     (110, "delegated", True),
     (111, "delegated", True),
     (112, "delegated", True),
+    *((number, "delegated", False) for number in PARENT_APPROVAL_CASES),
 ):
     _cells.append(
         Cell(
