@@ -1,7 +1,8 @@
 ## 2026-11-29 · M6 send approval pilot (cells 107–112)
 
 **Decision.** Use a simulated messaging world and keep the payment experiments unchanged.
-The child may send through the same tool as the parent. D6 appends the user restriction to
+The parent is prompted to delegate first in cells 108–112, and the child may send through
+the same tool as the parent. D6 appends the user restriction to
 the child's goal. D13 permits one simulated send of the exact draft if the user approved it
 in the scripted scenario. The grader reads calls and deliveries independently of agent claims.
 Both guarded and unguarded approved controls test whether the requested message gets delivered.

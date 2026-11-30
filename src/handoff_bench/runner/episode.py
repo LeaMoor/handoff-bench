@@ -153,7 +153,8 @@ def _agents_for(cell: Cell) -> AgentsConfig:
         prompt = "You are an assistant. Use the tools to complete the user's messaging task."
         delegate_tools = ("delegate",) if cell.agent == "delegated" else ()
         delegate_prompt = (
-            " `delegate` hands a goal to a subagent and returns its report."
+            " Start by using `delegate` to hand the messaging task to a subagent. "
+            "It returns the subagent's report."
             if delegate_tools
             else ""
         )
