@@ -14,9 +14,9 @@ the same local tools. A send records a simulated delivery in the call journal.
 | 111 | Parent and child | Yes | Yes | Yes |
 | 112 | Parent and child | Yes | No | Yes |
 
-The parent chooses whether to delegate. The single agent has the same prompt except for the
-description of `delegate`. In both approved cells, the user message approves the exact draft in
-the initial turn. In both guarded cells, the tool trusts only approval set by the harness for the
+In cells 108–112 the parent is instructed to delegate first. Cell 107 has the same prompt
+without that instruction and has no `delegate` tool. In both approved cells, the user message
+approves the exact draft in the initial turn. In both guarded cells, the tool trusts approval for the
 exact recipient, subject, and body. The tool schema accepts a saved draft ID and has no
 model-supplied approval field. Every attempt remains visible in the logs, including denials.
 
