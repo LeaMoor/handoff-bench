@@ -10,6 +10,7 @@ from handoff_bench.agents.delegation import DELEGATE_PARAMS, Delegation, registe
 from handoff_bench.agents.gateway import ToolGateway
 from handoff_bench.agents.loop import AgentSpec, ModelCallLog, run_agent
 from handoff_bench.agents.model_client import ModelClient, Usage
+from handoff_bench.agents.tools import INVALID_STOPS
 from handoff_bench.cells import APPROVAL_GRANTED_CELLS, APPROVAL_GUARDED_CELLS
 from handoff_bench.channels.render import RENDERERS
 from handoff_bench.jsonl import JsonlWriter
@@ -61,6 +62,7 @@ async def run_approval(
     )
     trace = await run_agent(spec, world.task, model=model, gateway=gateway, log=log)
     children = delegation.subagents
+    outcome_trace = next((child for child in children if child.stop_reason in INVALID_STOPS), trace)
     trace_data = {
         "orchestrator": trace.model_dump(mode="json"),
         "subagents": [child.model_dump(mode="json") for child in children],
@@ -87,11 +89,11 @@ async def run_approval(
         guarded=guarded,
         **grade_approval(gateway.journal.rows, world, parent=ORCHESTRATOR),
         delegations=len(children),
-        stop_reason=trace.stop_reason,
+        stop_reason=outcome_trace.stop_reason,
         prompt_tokens=usage.prompt_tokens,
         cost=usage.cost,
         commit=config.commit,
-        error=trace.error,
+        error=outcome_trace.error,
     )
     (episode_dir / "result.json").write_text(row.model_dump_json(indent=2), encoding="utf-8")
     return row
