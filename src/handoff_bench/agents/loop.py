@@ -174,7 +174,11 @@ async def run_agent(
             if result.outcome == "ok" and tc.name in spec.finish_tools:
                 return trace("finish", finish_tool=tc.name, finish_args=args)
 
-        if user_follow_up is not None and (message := user_follow_up()) is not None:
+        if (
+            step < spec.max_steps
+            and user_follow_up is not None
+            and (message := user_follow_up()) is not None
+        ):
             messages.append({"role": "user", "content": message})
 
     return trace("max_steps")

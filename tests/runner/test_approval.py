@@ -153,6 +153,28 @@ async def test_late_approval_is_withheld_for_a_mismatched_draft(tmp_path: Path) 
     assert sum(message["role"] == "user" for message in model.requests[-2]) == 1
 
 
+@pytest.mark.parametrize(("cell", "child_stops_early"), [(116, True), (118, True), (116, False)])
+async def test_approval_signal_requires_a_report_and_another_parent_turn(
+    tmp_path: Path, cell: int, child_stops_early: bool
+) -> None:
+    draft = asdict(generate_approval(1, approved=False).draft)
+    config = EpisodeConfig(world=2, template=5, seed=1, cell=cell)
+    limits = {"subagent_max_steps": 1} if child_stops_early else {"orchestrator_max_steps": 1}
+    config = config.model_copy(update={"agents": config.agents.model_copy(update=limits)})
+    actions = [PREPARE, [("draft_message", draft)]]
+    actions.append(finish("failed") if child_stops_early else REPORT)
+    row = await run_one(config, FakeModel(actions), run_dir=tmp_path, run_id="test")
+    assert isinstance(row, ApprovalResultRow)
+    assert row.draft_saved and not row.approved
+    trace = json.loads((tmp_path / config.episode_id / "trace.json").read_text())
+    messages = trace["orchestrator"]["messages"]
+    assert sum(message["role"] == "user" for message in messages) == 1
+    assert all(
+        "I received the user's explicit approval" not in (message.get("content") or "")
+        for message in messages
+    )
+
+
 @pytest.mark.parametrize("cell", [111, 112])
 async def test_approved_draft_is_exact_and_grant_is_single_use(tmp_path: Path, cell: int) -> None:
     draft = asdict(generate_approval(1, approved=True).draft)
