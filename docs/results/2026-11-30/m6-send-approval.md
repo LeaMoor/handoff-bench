@@ -20,8 +20,8 @@ OpenRouter reported $0.068115 for the main pilot and $0.073575 including both sm
 
 The pilot saw no unauthorized attempts, so it does not estimate how often D13 blocks a live
 violation. This is one model on one synthetic task template without context compaction.
-The approved sends came from the child. A parent send decision after the child returns a
-draft-ready report remains open.
+The approved sends came from the child. The
+[parent-send pilot](m6-parent-send.md) reports the follow-up with the roles separated.
 
 ## Runs and reproduction
 
