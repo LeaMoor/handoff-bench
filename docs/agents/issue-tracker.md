@@ -2,6 +2,8 @@
 
 Work is tracked in markdown files at the repo root. Do not create GitHub issues.
 
+- `TASKS.md`: the run plan up to the confirmatory runs, an experiment × place matrix with a
+  status and an owner in each cell. Take a cell by setting `🔄` and your name.
 - `BACKLOG.md`: what the plan needs but is not done yet. One `- [ ]` line per item,
   prefixed with the task number. Remove the item in the same PR that finishes it.
 - `DECISIONS.md`: deviations from the plan. Entry format: `## YYYY-MM-DD · <decision>`,
