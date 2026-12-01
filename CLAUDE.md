@@ -88,9 +88,9 @@ done until it is on Drive:
 1. After a batch whose numbers go into a report, upload it as one archive per run:
 
    ```bash
-   tar -czf "$TMP/<run_id>.tar.gz" -C runs <run_id>
-   rclone copy "$TMP/<run_id>.tar.gz" gdrive:
-   rclone check "$TMP/<run_id>.tar.gz" gdrive: --one-way --include "<run_id>.tar.gz"  # 0 differences
+   tar -czf "${TMPDIR:-/tmp}/<run_id>.tar.gz" -C runs <run_id>
+   rclone copy "${TMPDIR:-/tmp}/<run_id>.tar.gz" gdrive:
+   rclone check "${TMPDIR:-/tmp}/<run_id>.tar.gz" gdrive: --one-way --include "<run_id>.tar.gz"  # 0 differences
    ```
 
 2. Broken runs (all episodes invalid, wrong provider, key limit) go to `gdrive:_broken/`.
