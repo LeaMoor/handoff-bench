@@ -5,8 +5,9 @@ Harness cells are numbered separately (DECISIONS 2026-11-28): Claude Code native
 delay, rules, key, safe actions, M8 ownership); a harness's own subagent return counts as the
 words channel (Claude Code passes the subagent's report through verbatim).
 
-Prints (1) the correspondence table: which cell number of which run is which condition, and the
-`main` cell with the same condition; (2) outcomes per condition and executor.
+Prints (1) the versions per run: stand commit and harness version, as the freeze records them;
+(2) the correspondence table: which cell number of which run is which condition, and the `main`
+cell with the same condition; (3) outcomes per condition and executor.
 
 Usage: uv run python scripts/harness_conditions.py runs/<run_id> [runs/<run_id> ...]
 """
@@ -59,6 +60,29 @@ def cell_conditions(run: Path) -> pd.DataFrame:
     return out
 
 
+def harness_versions(run: Path) -> str:
+    """Claude Code's version from the `init` event of each episode's stream."""
+    found = set()
+    for stream in run.glob("*/harness_stream.jsonl"):
+        with stream.open() as f:
+            for line in f:
+                event = json.loads(line)
+                if event.get("type") == "system" and event.get("subtype") == "init":
+                    found.add(f"claude_code {event.get('claude_code_version')}")
+                    break
+    return ", ".join(sorted(found)) or "-"
+
+
+def versions(runs: list[Path], df: pd.DataFrame) -> pd.DataFrame:
+    commits = df.groupby("run")["commit"].agg(lambda s: ", ".join(sorted(set(map(str, s)))))
+    return pd.DataFrame(
+        [
+            {"run": r.name, "commit": commits.get(r.name, "-"), "harness": harness_versions(r)}
+            for r in runs
+        ]
+    )
+
+
 def condition_label(row: pd.Series) -> str:
     parts = [row["fault"], f"{row['delay']} delay", "rules" if row["rules"] else "no rules"]
     parts += [f"key {row['key']}", row["channel"]]
@@ -96,6 +120,10 @@ def main() -> None:
     cells, df = load(runs)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_colwidth", 90)
+
+    print("# Versions per run\n")
+    print(versions(runs, df).to_string(index=False))
+    print()
 
     ours = cells[cells["executor"].str.startswith("stand:")]
     main_cell = ours.groupby("condition")["cell"].agg(lambda s: ",".join(map(str, sorted(set(s)))))

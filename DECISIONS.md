@@ -9,6 +9,18 @@ denial, B1, M4 cost, M7 safe actions) are not registered in this branch (`HARNES
 `cells.py`); they run with our orchestrator on `main`, and tests that need them are skipped here.
 `harness/native.py` gives the fault and the bank one effect journal, as `run_episode` does.
 
+**Comparison by condition.** `scripts/harness_conditions.py` reads each run's `config.json`, so a
+cell is compared by its condition (fault, delay, rules, key, safe actions, M8 ownership), not by
+its number. It prints the correspondence of harness cell numbers to conditions and to `main`'s
+cell with the same condition (Claude Code native 87/91 = `main` 24/25; the other native keys have
+no `main` cell with the same delay and rules), and outcomes per condition and executor.
+
+**Freeze (C3).** Record, for every run the paper cites: the stand commit (`commit` in
+`results.csv`), the harness branch commit, and the harness version. Claude Code's version is in
+each episode's `harness_stream.jsonl` (`init` event) and in the script's versions table; the
+first native run used 2.1.323, a run on another machine 2.1.329, so the freeze pins one version.
+Hermes: record its checkout commit the same way once its branch is synced.
+
 ## 2026-11-28 · M4 cost: a system key pins a declined capture (cells 99–102)
 
 **Decision.** Cells 86–87 (M3 capture, words channel, no rules) are repeated with a system key:
