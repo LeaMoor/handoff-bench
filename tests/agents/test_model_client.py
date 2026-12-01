@@ -1,6 +1,9 @@
+import openai
 import pytest
 
 from handoff_bench.agents.model_client import (
+    REQUEST_TIMEOUT_S,
+    RETRYABLE,
     ModelCallFailed,
     ModelSettings,
     OpenRouterClient,
@@ -67,6 +70,13 @@ def test_missing_api_key_is_clear_error(monkeypatch) -> None:
         OpenRouterClient(ModelSettings(model="m", provider="p"))
 
 
+def test_a_hung_request_times_out_and_is_retried() -> None:
+    """T2: a hung provider call ends as a retryable error instead of stalling a batch."""
+    client = OpenRouterClient(ModelSettings(model="m", provider="p"), api_key="k")
+    assert client._client.timeout == REQUEST_TIMEOUT_S
+    assert issubclass(openai.APITimeoutError, RETRYABLE)
+
+
 class Flaky(Exception):
     pass
 
@@ -129,13 +139,24 @@ def test_model_seed_is_not_sent_by_default() -> None:
     assert "seed" not in client.request_params([], [])
 
 
+TOOL = {"type": "function", "function": {"name": "t", "parameters": {}}}
+
+
 def test_tool_choice_defaults_to_auto_and_can_be_required() -> None:
     def params(**kw: object) -> dict:
         settings = ModelSettings(model="m", provider="p", **kw)
-        return OpenRouterClient(settings, api_key="k").request_params([], [])
+        return OpenRouterClient(settings, api_key="k").request_params([], [TOOL])
 
     assert params()["tool_choice"] == "auto"
     assert params(tool_choice="required")["tool_choice"] == "required"
+
+
+def test_a_call_without_tools_sends_no_tools_and_no_tool_choice() -> None:
+    params = OpenRouterClient(ModelSettings(model="m", provider="p"), api_key="k").request_params(
+        [], []
+    )
+
+    assert "tools" not in params and "tool_choice" not in params
 
 
 def test_anthropic_models_get_cache_breakpoints_others_do_not() -> None:

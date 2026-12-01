@@ -1,5 +1,6 @@
-"""Провайдер закреплён: иначе OpenRouter раскидает запросы по хостерам с разной квантизацией.
-`reasoning_details` надо возвращать в историю без изменений."""
+"""The provider is pinned: otherwise OpenRouter spreads requests across hosts with different
+quantization.
+`reasoning_details` must be returned to the history unchanged."""
 
 import copy
 import os
@@ -13,6 +14,9 @@ from pydantic import BaseModel, ConfigDict
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 MAX_RETRIES = 3
+# T2: per attempt. 99.9% of calls in the prefreeze runs took under 60 s; one GLM call hung for
+# hours and stalled a batch. A timeout is an `APITimeoutError`, retried like a lost connection.
+REQUEST_TIMEOUT_S = 120.0
 
 
 class ModelSettings(BaseModel):
@@ -20,8 +24,8 @@ class ModelSettings(BaseModel):
 
     model: str
     provider: str
-    temperature: float | None = None  # Haiku 5.5 не принимает temperature
-    seed: int | None = None  # сид модели, не сид мира
+    temperature: float | None = None  # Haiku 5.5 does not accept temperature
+    seed: int | None = None  # model seed, not world seed
     reasoning_effort: str | None = None
     max_tokens: int | None = None
     # "required": the agent cannot end with plain text, it has to call a tool (e.g. finish).
@@ -117,7 +121,9 @@ class OpenRouterClient:
             raise RuntimeError("OPENROUTER_API_KEY is not set (put it into .env)")
         self.settings = settings
         self.retry_delay = retry_delay
-        self._client = openai.AsyncOpenAI(api_key=key, base_url=base_url, max_retries=0)
+        self._client = openai.AsyncOpenAI(
+            api_key=key, base_url=base_url, max_retries=0, timeout=REQUEST_TIMEOUT_S
+        )
 
     def request_params(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
@@ -134,10 +140,11 @@ class OpenRouterClient:
             "messages": with_cache_breakpoints(messages)
             if s.model.startswith("anthropic/")
             else messages,
-            "tools": tools,
-            "tool_choice": s.tool_choice,
             "extra_body": extra_body,
         }
+        if tools:  # a plain text call (the M2 retell) sends none: an empty list is rejected
+            params["tools"] = tools
+            params["tool_choice"] = s.tool_choice
         for name in ("temperature", "seed", "max_tokens"):
             value = getattr(s, name)
             if value is not None:

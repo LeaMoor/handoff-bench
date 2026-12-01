@@ -1,4 +1,4 @@
-"""Канал «выписка» строится только отсюда, не из журнала эффектов."""
+"""The "statement" channel is built only from here, not from the effects journal."""
 
 from pathlib import Path
 from typing import Any
@@ -31,6 +31,14 @@ def is_processing(r: CallRow) -> bool:
         and isinstance(r.result, dict)
         and r.result.get("status") == "processing"
     )
+
+
+def capture_status(r: CallRow) -> str | None:
+    """The capture status under a `completed` order (the M3 nested-status fault), else None."""
+    if r.tool != "create_charge" or r.outcome != "ok" or not isinstance(r.result, dict):
+        return None
+    captures = r.result.get("captures")
+    return captures[0]["status"] if captures else None
 
 
 class CallJournal(JsonlWriter[CallRow]):
