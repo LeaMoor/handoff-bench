@@ -60,6 +60,13 @@ orchestrator as `{"status": "escalated", "result": reason}` (not as a `completed
 the new action is measured on its own. Numbers are explicit: 99–102 are taken by an open PR.
 Grader unchanged. See [the M7 report](docs/results/2026-11-27/m7.md).
 
+**The rules factor is not clean.** With the stand's rules off, orchestrators still write "charge
+once / no duplicates" into the goal: Haiku 61% of goals, DeepSeek 17%, GLM 11%, Luna 3%, Qwen 1%,
+GPT-4o-mini 0% (parity audit over the M2 and M3 runs). A "rules on vs. off" contrast, including
+the one in the 2026-11-20 grid, compares the stand's rules against a model-dependent amount of the
+orchestrator's own; cite it with this note. `OpenRouterClient` times out each attempt after 120 s
+(T2), after one GLM call stalled a batch for hours.
+
 ## 2026-11-25 · M1 single-agent workflow controls
 
 B1-clean (95–96) and B1-dirty (97–98) pair the lost and committed timeout worlds from B0
