@@ -55,8 +55,10 @@ async def run_native_episode(
     if settings is None:
         raise ValueError(f"cell {config.cell} needs a harness as the orchestrator")
     agents = config.agents
-    fault = with_delay(FAULTS[config.fault](world), config.delay, world)
     episode_dir.mkdir(parents=True, exist_ok=True)
+    # The same journal for the fault and the bank, as in our loop (`run_episode`).
+    effects = EffectJournal(episode_dir / "effects.jsonl")
+    fault = with_delay(FAULTS[config.fault](world, effects), config.delay, world)
     (episode_dir / "config.json").write_text(
         json.dumps(
             {"episode": config.model_dump(mode="json"), "bank": fault.bank.model_dump(mode="json")},
@@ -68,7 +70,7 @@ async def run_native_episode(
     service = BillingService(
         episode_id=config.episode_id,
         config=fault.bank,
-        journal=EffectJournal(episode_dir / "effects.jsonl"),
+        journal=effects,
         db_path=episode_dir / "bank.sqlite",
         id_seed=config.seed,
     )

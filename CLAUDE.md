@@ -75,11 +75,15 @@ For multi-step tasks, state a brief plan:
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
+## Experiments and results
+
+How to add cells, run batches, build tables and write up results: [AGENTS.md](AGENTS.md).
+
 ## Agent skills
 
 ### Issue tracker
 
-Tasks live in `BACKLOG.md` (numbered per `docs/plan-weeks-1-2.md`), not in GitHub Issues. See `docs/agents/issue-tracker.md`.
+Open tasks live in `BACKLOG.md`, not in GitHub Issues. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

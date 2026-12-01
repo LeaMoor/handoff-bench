@@ -12,7 +12,7 @@ from handoff_bench.agents.model_client import ModelClient, ModelSettings
 from handoff_bench.cells import CELLS
 from handoff_bench.harness.claude_code import HarnessSettings, UsageLimitReached
 from handoff_bench.jsonl import read_rows
-from handoff_bench.runner.episode import EpisodeConfig
+from handoff_bench.runner.episode import EpisodeConfig, validate_cell_template
 from handoff_bench.runner.results import ResultsCsv
 from handoff_bench.runner.run import check_supported, run_one
 from handoff_bench.worlds import TEMPLATES, WORLDS
@@ -24,6 +24,7 @@ class BatchConfig(BaseModel):
     run_id: str | None = None
     model: ModelSettings
     orchestrator: HarnessSettings | None = None  # None: our loop on `model`
+    subagent_model: ModelSettings | None = None  # M7: a different model for subagents
     cells: list[int]
     world: int = 1
     templates: list[int]
@@ -47,6 +48,8 @@ class BatchConfig(BaseModel):
             if number not in CELLS:
                 raise ValueError(f"unknown cell {number}")
             check_supported(CELLS[number])
+            for template in self.templates:
+                validate_cell_template(CELLS[number], template)
         return self
 
     @classmethod
@@ -63,6 +66,7 @@ class BatchConfig(BaseModel):
                 repeat=r,
                 model=self.model,
                 orchestrator=self.orchestrator,
+                subagent_model=self.subagent_model,
                 commit=commit,
             )
             for t in self.templates
@@ -114,6 +118,7 @@ async def run_batch(
     run_id: str,
     commit: str,
     resume: bool = False,
+    subagent_model: ModelClient | None = None,
 ) -> BatchSummary:
     """Running episodes finish after the budget is spent: overshoot is up to `parallel` episodes.
     Tokens without a reported cost also stop the batch, or the budget would not hold.
@@ -121,6 +126,8 @@ async def run_batch(
     The harness's usage limit stops the batch: the episodes it cut are discarded, the rest are
     skipped, and `resume` runs both later (episodes with a valid row are kept, their cost counts
     towards the budget)."""
+    if (config.subagent_model is None) != (subagent_model is None):
+        raise ValueError("subagent_model must be set in the config and passed as a client together")
     if commit.endswith("-dirty") and not config.allow_dirty:
         raise DirtyCheckout("uncommitted changes: commit them or set allow_dirty for a debug run")
     results = ResultsCsv(run_dir / "results.csv", resume=resume)
@@ -140,7 +147,13 @@ async def run_batch(
                 skipped += 1
                 return
             try:
-                row = await run_one(episode, make_model(episode), run_dir=run_dir, run_id=run_id)
+                row = await run_one(
+                    episode,
+                    make_model(episode),
+                    run_dir=run_dir,
+                    run_id=run_id,
+                    subagent_model=subagent_model,
+                )
             except Exception as e:
                 if (hit := _usage_limit(e)) is None:
                     crashed += 1
