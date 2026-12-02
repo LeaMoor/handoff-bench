@@ -68,3 +68,17 @@ uv run --locked python scripts/m6_tables.py runs/prefreeze-haiku-parent-send-app
 ```
 
 See the [parent-send pilot results](results/2026-11-30/m6-parent-send.md).
+
+## Repeat on the five remaining models
+
+The `*-m6-approval.yaml` configs run cells 107–118 on the same 21 seeds for each model.
+DeepSeek uses Fireworks. The other routes match the B1 configs. For each model, compare
+send attempts and actual sends in the paired D13 conditions. Count approved deliveries
+against the approvals the stand actually issued as well as against the planned cell size.
+
+```sh
+for model in 4omini ds glm luna qwen; do
+  uv run --locked stand batch "configs/prefreeze/${model}-m6-approval.yaml"
+done
+uv run --locked python scripts/m6_tables.py runs/prefreeze-*-m6-approval
+```
