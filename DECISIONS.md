@@ -17,9 +17,12 @@ no `main` cell with the same delay and rules), and outcomes per condition and ex
 
 **Freeze (C3).** Record, for every run the paper cites: the stand commit (`commit` in
 `results.csv`), the harness branch commit, and the harness version. Claude Code's version is in
-each episode's `harness_stream.jsonl` (`init` event) and in the script's versions table; the
-first native run used 2.1.323, a run on another machine 2.1.329, so the freeze pins one version.
-Hermes: record the commit of its checkout (`~/.hermes/hermes-agent`) next to the run.
+each episode's `harness_stream.jsonl` (`init` event) and in the script's versions table. The
+reference versions (Alina, 2026-12-01): Claude Code 2.1.329 (the first native run used 2.1.323,
+which is no longer installed anywhere; the difference is minor); Hermes tag v0.23.3, commit
+`caafe5389ae585ef77387a962aee05b1bcf17029` of NousResearch/hermes-agent, checked out at
+`~/.hermes/hermes-agent` (the commit of `harness-hermes-native`). New harness runs use these;
+Claude Code's auto-update must stay off so the version does not drift mid-series.
 
 ## 2026-11-28 · M4 cost: a system key pins a declined capture (cells 99–102)
 
