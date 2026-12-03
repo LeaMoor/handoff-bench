@@ -60,7 +60,7 @@ Take the next free number after the highest one here. Update the table when a PR
 
 **Harnesses run `main`'s cells.** Who runs a cell is in the config, not in its number:
 `orchestrator` for Claude Code or Hermes, with `subagents: native` for the harness's own
-subagents (Hermes runs only with its own; DECISIONS 2026-12-03). Configs go to `configs/claude-code/` and `configs/hermes/`.
+subagents (Hermes runs only with its own; DECISIONS 2026-12-03, `docs/harnesses.md`). Configs go to `configs/claude-code/` and `configs/hermes/`.
 The frozen branches `main-for-harness*` keep their own numbers for the earlier runs (Claude Code
 native 86–93, Hermes 94–101, Codex 102–109): name those with the series, for example "Claude
 Code native cell 90", never a bare "cell 90".

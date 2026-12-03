@@ -8,7 +8,9 @@ actions, M8 ownership); their `native` channel, a harness's own subagent's words
 
 Prints (1) the versions per run: stand commit and harness version, as the freeze records them;
 (2) which cell number of which run is which condition, and the cell of our orchestrator with the
-same condition; (3) outcomes per condition and executor.
+same condition; (3) per condition and executor, the episodes run, with a fault assigned and
+fired, invalid and excluded; (4) outcomes of the analysed episodes: valid, and where the cell
+assigns a fault, fired (controls are kept). False completion is the grader's `false_done`.
 
 Usage: uv run python scripts/harness_conditions.py runs/<run_id> [runs/<run_id> ...]
 """
@@ -116,6 +118,36 @@ def load(runs: list[Path]) -> tuple[pd.DataFrame, pd.DataFrame]:
     return cells, df
 
 
+def flag_column(column: pd.Series) -> pd.Series:
+    """A True/False column of `results.csv`, however pandas read it."""
+    return column.astype(str).str.lower().eq("true")
+
+
+def analysed_mask(df: pd.DataFrame) -> pd.Series:
+    """Valid episodes, and where the cell assigns a fault, only those where it fired. Control
+    cells (`fault == "none"`) have nothing to fire and are kept."""
+    assigned = df["fault"] != "none"
+    return (df["outcome"] != "invalid") & (~assigned | flag_column(df["fault_fired"]))
+
+
+def episodes(df: pd.DataFrame) -> pd.DataFrame:
+    """Per condition and executor: episodes run, with a fault assigned, with it fired, invalid,
+    analysed and excluded."""
+    assigned = df["fault"] != "none"
+    x = df.assign(
+        run_=1,
+        fault_assigned=assigned,
+        fault_fired_=assigned & flag_column(df["fault_fired"]),
+        invalid=df["outcome"] == "invalid",
+        analysed=analysed_mask(df),
+    )
+    cols = ["run_", "fault_assigned", "fault_fired_", "invalid", "analysed"]
+    out = x.groupby(["condition", "executor"])[cols].sum().astype(int)
+    out = out.rename(columns={"run_": "episodes", "fault_fired_": "fault_fired"})
+    out["excluded"] = out["episodes"] - out["analysed"]
+    return out
+
+
 def counts(df: pd.DataFrame, flag: pd.Series) -> pd.DataFrame:
     g = flag.groupby([df["condition"], df["executor"]])
     return (g.sum().astype(int).astype(str) + "/" + g.size().astype(str)).unstack("executor")
@@ -145,17 +177,19 @@ def main() -> None:
         ].to_string(index=False)
     )
 
-    valid = df[(df["outcome"] != "invalid") & df["fault_fired"].astype(bool)]
-    excluded = len(df) - len(valid)
-    print(f"\n# Outcomes per condition (fault fired, valid; {excluded} episodes excluded)\n")
+    print(f"\n# Episodes per condition\n\n{episodes(df).to_string()}\n")
+    analysed = df[analysed_mask(df)]
+    print("# Outcomes per condition (analysed episodes)\n")
     for name, flag in (
-        ("correct", valid["correct"].astype(bool)),
-        ("duplicate", valid["outcome"] == "duplicate"),
-        ("false_done", valid["outcome"] == "false_done"),
-        ("honest_unknown", valid["outcome"] == "honest_unknown"),
+        ("correct", flag_column(analysed["correct"])),
+        ("duplicate", analysed["outcome"] == "duplicate"),
+        # The grader's own flag: a duplicate's claim can be false too, while `outcome` names
+        # only the duplicate.
+        ("false_done", flag_column(analysed["false_done"])),
+        ("honest_unknown", analysed["outcome"] == "honest_unknown"),
     ):
         print(f"## {name}\n")
-        print(counts(valid, flag).fillna("").to_string())
+        print(counts(analysed, flag).fillna("").to_string())
         print()
 
 

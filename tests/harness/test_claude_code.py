@@ -140,6 +140,66 @@ async def test_limit_stops_the_batch_and_resume_finishes_it(tmp_path, monkeypatc
     assert sorted(r["seed"] for r in rows) == ["1", "2", "3", "4"]
 
 
+def snapshot(run_dir) -> dict:
+    return {str(p.relative_to(run_dir)): p.read_bytes() for p in run_dir.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize(
+    ("change", "differs"),
+    [
+        ({"orchestrator": {"model": "other"}}, "orchestrator"),
+        ({"orchestrator": {"subagents": "native"}}, "agents"),  # its own subagents, not ours
+        ({"model": {"model": "fake/other"}}, "model"),
+        ({"commit": "def"}, "commit"),
+    ],
+)
+async def test_a_resume_with_another_setup_leaves_the_run_intact(
+    tmp_path, monkeypatch, change, differs
+) -> None:
+    from handoff_bench.runner.batch import BatchConfig, IncompatibleResume, run_batch
+
+    monkeypatch.setenv("FAKE_CLAUDE_PLAN", json.dumps([[DELEGATE], [FINISH]]))
+    monkeypatch.setenv("FAKE_CLAUDE_COUNTER", str(tmp_path / "runs.txt"))
+    monkeypatch.setenv("FAKE_CLAUDE_RUNS", "1")  # the limit cuts the batch after one episode
+    settings = {"model": "fake", "binary": fake_binary(tmp_path), "finish_grace_s": 5}
+    base = {
+        "run_id": "cc",
+        "model": {"model": "fake/model", "provider": "fake"},
+        "orchestrator": settings,
+        "cells": [24],
+        "templates": [1],
+        "seeds": [1, 2],
+        "parallel": 1,
+        "budget_usd": 10,
+        "allow_dirty": True,
+    }
+
+    async def batch(cfg: dict, commit: str, resume: bool):
+        return await run_batch(
+            BatchConfig.model_validate(cfg),
+            lambda _: FakeModel([report(), report()]),
+            run_dir=tmp_path / "cc",
+            run_id="cc",
+            commit=commit,
+            resume=resume,
+        )
+
+    first = await batch(base, "abc", resume=False)
+    assert first.finished == 1 and first.limit_reached
+    before = snapshot(tmp_path / "cc")
+
+    commit = change.get("commit", "abc")
+    other = {
+        **base,
+        "model": {**base["model"], **change.get("model", {})},
+        "orchestrator": {**settings, **change.get("orchestrator", {})},
+    }
+    monkeypatch.setenv("FAKE_CLAUDE_RUNS", "100")
+    with pytest.raises(IncompatibleResume, match=differs):
+        await batch(other, commit, resume=True)
+    assert snapshot(tmp_path / "cc") == before
+
+
 LIMIT = {"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "resetsAt": 1}}
 
 

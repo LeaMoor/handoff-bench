@@ -14,7 +14,10 @@
   running Hermes owns, and its calls could not be split into model responses for the coder.
 
 So cell 24 is the same condition for our orchestrator, Claude Code and Hermes, and runs are
-compared by cell number. There are no harness cell numbers in `main`. Configs are in
+compared by cell number. What differs by executor (prompts, tools, limits, logs) is in
+[docs/harnesses.md](docs/harnesses.md). No harness runs the M6 approval world, and a harness's
+own subagents don't run the M7 safe-action cells (no `wait` or `escalate`): the batch refuses
+both until they are wired. `stand batch --resume` refuses a run made with another setup. There are no harness cell numbers in `main`. Configs are in
 `configs/claude-code/` and `configs/hermes/`. Every `results.csv` row records the harness in
 `orchestrator` and its version in `orchestrator_version` (`claude --version`; the commit of the
 Hermes checkout at `agent_root`), next to the stand's `commit`.

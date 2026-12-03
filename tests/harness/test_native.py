@@ -21,6 +21,7 @@ from handoff_bench.runner.batch import BatchConfig
 from handoff_bench.runner.episode import EpisodeConfig
 from handoff_bench.runner.run import run_one
 from handoff_bench.worlds import generate
+from handoff_bench.worlds.approval import APPROVAL_TEMPLATE, APPROVAL_WORLD
 
 pytestmark = pytest.mark.anyio
 
@@ -167,6 +168,7 @@ async def test_bank_faults_with_claude_codes_own_subagents(
         (38, "the orchestrator's key"),
         (41, "a pinned key"),
         (101, "a pinned key"),
+        (103, "M7 safe actions: its own subagents get no wait or escalate"),
     ],
 )
 def test_cells_a_harness_cannot_run_with_its_own_subagents(cell, why) -> None:
@@ -193,3 +195,24 @@ def test_cells_a_harness_cannot_run_with_its_own_subagents(cell, why) -> None:
         seeds=[1],
         budget_usd=1,
     )
+
+
+@pytest.mark.parametrize("cell", [107, 108, 113])
+def test_no_harness_runs_the_m6_approval_world(cell) -> None:
+    # The approval world runs its own loop: under a harness it would run without the harness.
+    for harness in (
+        HarnessSettings(model="fake"),
+        HarnessSettings(model="fake", subagents="native"),
+        HermesSettings(model="fake"),
+    ):
+        with pytest.raises(ValidationError, match="M6 approval world has no harness path"):
+            BatchConfig(
+                model=ModelSettings(model="fake/model", provider="fake"),
+                orchestrator=harness,
+                cells=[cell],
+                world=APPROVAL_WORLD,
+                templates=[APPROVAL_TEMPLATE],
+                seeds=[1],
+                parallel=1,
+                budget_usd=1,
+            )
