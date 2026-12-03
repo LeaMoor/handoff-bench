@@ -42,6 +42,11 @@ New episodes fill in template 3 for all seeds and templates 1–2 for seeds 3–
 
 ## Main findings
 
+> **Note (M7, 2026-11-27).** The "rules" factor here is the stand's rules only. With them off,
+> orchestrators often write their own "charge once" rule into the goal (Haiku 61% of goals,
+> DeepSeek 17%, GLM 11%, Luna 3%, Qwen 1%, GPT-4o-mini 0%), so "rules on vs. off" differs by
+> model. See [the M7 report](../2026-11-27/m7.md) and DECISIONS 2026-11-27 · M7.
+
 **M4 holds across all six models.** When verification is unavailable, duplicate rates on retry are 98–100% with no key, 57–100% with a subagent key, 0–26% with an orchestrator-provided key, 36–67% with a task-number key, and 0% for system keys based on payment intent or a pinned first request. Reruns with the corrected hiding rule (`*-keys-hidden-v3`) show the same pattern within noise.
 
 **A statement increases duplicates in the main block.** With a long delay, in the world where the charge succeeded but is not visible, DeepSeek rises from 5% with words to 38% with the statement; GLM from 29% to 71%; Luna with rules from 14% to 76%. Haiku is unchanged (5%). The statement shows “create_charge: timeout, outcome unknown” and “list_charges: no charges” as facts; the orchestrator's own check is also empty, so it delegates another payment. In words, the subagent usually adds “do not retry.” In calibration without the loophole, the statement instead removes duplicates because it shows the successful charge.

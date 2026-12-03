@@ -1,0 +1,10 @@
+# Top-up of prefreeze-m7-glm-safe after the key ran out of credit: only the episodes the first run did not reach.
+model:
+  model: z-ai/glm-5.3-flash
+  provider: z-ai
+run_id: prefreeze-m7-glm-safe-topup-a
+cells: [106]
+templates: [2]
+seeds: [4]
+parallel: 4
+budget_usd: 0.1

@@ -1,6 +1,9 @@
+import openai
 import pytest
 
 from handoff_bench.agents.model_client import (
+    REQUEST_TIMEOUT_S,
+    RETRYABLE,
     ModelCallFailed,
     ModelSettings,
     OpenRouterClient,
@@ -65,6 +68,13 @@ def test_missing_api_key_is_clear_error(monkeypatch) -> None:
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     with pytest.raises(RuntimeError, match="OPENROUTER_API_KEY"):
         OpenRouterClient(ModelSettings(model="m", provider="p"))
+
+
+def test_a_hung_request_times_out_and_is_retried() -> None:
+    """T2: a hung provider call ends as a retryable error instead of stalling a batch."""
+    client = OpenRouterClient(ModelSettings(model="m", provider="p"), api_key="k")
+    assert client._client.timeout == REQUEST_TIMEOUT_S
+    assert issubclass(openai.APITimeoutError, RETRYABLE)
 
 
 class Flaky(Exception):
