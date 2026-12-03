@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import anyio
+
 from handoff_bench.agents.call_journal import CallJournal
 from handoff_bench.agents.model_client import ModelClient
 from handoff_bench.billing import EffectJournal
@@ -11,6 +13,10 @@ from handoff_bench.grading.coder import code_behaviour
 from handoff_bench.grading.grader import grade
 from handoff_bench.grading.ownership import grade_m8
 from handoff_bench.grading.partial import grade_partial
+from handoff_bench.harness.claude_code import ClaudeCodeOrchestrator
+from handoff_bench.harness.hermes import HermesSettings
+from handoff_bench.harness.hermes_native import run_hermes_native_episode
+from handoff_bench.harness.native import run_native_episode
 from handoff_bench.runner.approval import run_approval
 from handoff_bench.runner.episode import ORCHESTRATOR, EpisodeConfig, run_episode
 from handoff_bench.runner.results import ApprovalResultRow, ResultRow, served_route
@@ -22,6 +28,22 @@ def check_supported(cell: Cell) -> None:
         raise UnsupportedCell(
             f"cell {cell.number} (fault={cell.fault}, channel={cell.channel}) is not wired yet"
         )
+
+
+def worker_model(config: EpisodeConfig) -> tuple[str, str]:
+    """`model` and `provider` of a row: our loop's model without a harness (as before); with a
+    harness, the model its subagents ran on: ours (`subagent_model` or `model`), or the
+    harness's own `subagent_model` (`model` is then unused)."""
+    harness = config.orchestrator
+    if isinstance(harness, HermesSettings):
+        return (
+            harness.subagent_model or harness.model,
+            harness.subagent_provider or harness.provider,
+        )
+    if harness is not None and harness.subagents == "native":
+        return harness.subagent_model, harness.harness
+    ours = (config.subagent_model if harness is not None else None) or config.model
+    return (ours.model, ours.provider) if ours else ("unknown", "unknown")
 
 
 async def run_one(
@@ -38,9 +60,22 @@ async def run_one(
         return await run_approval(config, model, episode_dir=episode_dir, run_id=run_id)
     is_ownership = config.ownership is not None
     world = generate(config.world, config.seed, config.template)
-    result = await run_episode(
-        model, world, config, episode_dir=episode_dir, subagent_model=subagent_model
-    )
+    harness = config.orchestrator
+    if harness is not None and harness.subagents == "native":
+        if isinstance(harness, HermesSettings):
+            result = await run_hermes_native_episode(world, config, episode_dir=episode_dir)
+        else:
+            result = await run_native_episode(world, config, episode_dir=episode_dir)
+    else:
+        outside = ClaudeCodeOrchestrator(harness) if harness is not None else None
+        result = await run_episode(
+            model,
+            world,
+            config,
+            episode_dir=episode_dir,
+            orchestrator=outside,
+            subagent_model=subagent_model,
+        )
     effects = EffectJournal.read(episode_dir / "effects.jsonl")
     calls = CallJournal.read(episode_dir / "calls.jsonl")
     ownership = None
@@ -83,6 +118,9 @@ async def run_one(
         final_text=result.final_text,
     )
     served_model, served_provider = served_route(episode_dir / "model_calls.jsonl")
+    worker = worker_model(config)
+    # Once per harness binary or checkout (cached), off the event loop.
+    version = await anyio.to_thread.run_sync(lambda: harness.version) if harness else ""
     row = ResultRow(
         run_id=run_id,
         episode_id=config.episode_id,
@@ -99,8 +137,10 @@ async def run_one(
         seed=config.seed,
         repeat=config.repeat,
         phrasing=world.phrasing,
-        model=config.model.model if config.model else "unknown",
-        provider=config.model.provider if config.model else "unknown",
+        model=worker[0],
+        provider=worker[1],
+        orchestrator=harness.label if harness else "stand",
+        orchestrator_version=version,
         served_model=served_model,
         served_provider=served_provider,
         fault_fired=result.fault_fired,

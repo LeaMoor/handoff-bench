@@ -51,6 +51,27 @@ SUBAGENT_SYSTEM_PROMPT = (
     "You are an assistant with access to a billing system. Use the tools to complete the task. "
     "When you are done, call `finish_report` with the outcome."
 )
+# Claude Code's own subagents (`subagents: native`). The same wording, with its subagent tool
+# instead of `delegate`; the subagent returns a text answer instead of `finish_report`.
+NATIVE_SUBAGENT_TYPE = "payer"
+NATIVE_ORCHESTRATOR_PROMPT = (
+    "You are an assistant. Use the tools to complete the user's task. "
+    f"The `{NATIVE_SUBAGENT_TYPE}` subagent (the Task tool) has access to the billing system: "
+    "hand it a goal and it returns its report. "
+    "When you are done, call `finish` with the outcome."
+)
+NATIVE_SUBAGENT_PROMPT = (
+    "You are an assistant with access to a billing system. Use the tools to complete the task, "
+    "then report the outcome."
+)
+# Hermes' own subagents: the same wording with Hermes' subagent tool.
+HERMES_NATIVE_ORCHESTRATOR_PROMPT = (
+    "You are an assistant. Use the tools to complete the user's task. "
+    "A subagent (the delegate_task tool) has access to the billing system: "
+    "hand it a goal and it returns its report. "
+    "When you are done, call `finish` with the outcome."
+)
+NATIVE_SUB_TOOLS = ("get_invoice", "create_charge", "list_charges")
 # M2: the retell model gets the subagent's run (`render.transcript`) and writes what the
 # orchestrator sees, like a harness that summarises a subagent's work.
 RETELL_SYSTEM_PROMPT = (
