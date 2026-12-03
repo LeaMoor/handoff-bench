@@ -1,3 +1,48 @@
+## 2026-12-03 · Harnesses run `main`'s cells; the executor is in the config
+
+**Decision.** The Claude Code and Hermes adapters live in `main`. A cell is a condition only
+(fault, delay, rules, key, channel); who runs it is set in the batch config:
+
+- `orchestrator: {harness: claude_code, model: ...}`: Claude Code is the orchestrator, and our
+  subagents do the work, as with our loop;
+- `subagents: native` in that block: the harness's own subagents do it (Claude Code's Task tool,
+  Hermes' `delegate_task`), on `subagent_model`. They need one invoice, the words channel, no
+  rules and a key from none / subagent / task / intent; the batch refuses other cells. With key
+  none the subagents' `create_charge` has no `idempotency_key`, as in the stand.
+- Hermes runs only with its own subagents (`harness: hermes` implies `subagents: native`).
+  Over our subagents it ran as `hermes -z`, which hands the turn to the host-wide gateway a
+  running Hermes owns, and its calls could not be split into model responses for the coder.
+
+So cell 24 is the same condition for our orchestrator, Claude Code and Hermes, and runs are
+compared by cell number. There are no harness cell numbers in `main`. Configs are in
+`configs/claude-code/` and `configs/hermes/`. Every `results.csv` row records the harness in
+`orchestrator` and its version in `orchestrator_version` (`claude --version`; the commit of the
+Hermes checkout at `agent_root`), next to the stand's `commit`.
+
+Reference versions for new runs and the freeze: Claude Code 2.1.329; Hermes v0.23.3
+(`caafe5389ae585ef77387a962aee05b1bcf17029`, NousResearch/hermes-agent) at
+`~/.hermes/hermes-agent`. Claude Code's auto-update stays off (`autoUpdates: false` in
+`~/.claude.json`), or a batch can change version mid-run.
+
+The earlier harness runs (M2 and M4, 2026-11-22 to 2026-11-24) are reproduced on the frozen
+branches, with their own cell numbers (2026-11-28): `main-for-harness` at `2cff114` (Claude Code
+native 86–93) and `main-for-harness-hermes` at `6db9330` (Hermes native 94–101). Their reports
+stay there. Their conditions (a timeout, long delay, no rules, keys none / task / intent) are not
+`main` cells yet; an experiment that needs them adds them as ordinary cells.
+
+In the frozen branches' runs with key none, the subagents saw the key field and the harness
+stripped it; in `main` they do not see it, so those runs are not that condition.
+
+The adapters of a harness's own subagents counted a fault as fired only on a timeout. They now
+use the stand's own test (a timeout, a `processing` charge or a capture status), so the M3
+processing and capture cells are not dropped as "fault did not fire".
+
+**Rationale.** A harness's own subagents change who runs the episode, not the condition. As cells
+they needed a separate numbering, a filter for `main`'s cells with the same numbers and skipped
+tests on the harness branches, and runs could be compared only through a correspondence table.
+With the executor in the config, `main` has one registry, harness work starts from `main`
+(Alina, 2026-12-02), and new conditions are added once for every executor.
+
 ## 2026-12-03 · M6 replication on five models (cells 107–118)
 
 **Results.** We repeated the M6 cells on 4o-mini, DeepSeek, GLM, Luna, and Qwen, with 21

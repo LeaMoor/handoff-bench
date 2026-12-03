@@ -16,8 +16,8 @@
 `❔` по желанию · `➖` здесь не нужно · `скип` решили не делать · `🎯` кандидат в подтверждающие
 прогоны (финальный набор фиксируем в C2)
 
-Ячейки харнесов живут в ветках `main-for-harness*` и нумеруются там с 110, отдельно от `main`
-(см. `AGENTS.md`). Claude Code и Hermes оба гоняем Opus → Haiku (Hermes — через
+Харнесы гоняют ячейки `main`: кто исполняет, задаётся в конфиге (`orchestrator`,
+`subagents: native`), см. `AGENTS.md` и DECISIONS 2026-12-03. Claude Code и Hermes оба гоняем Opus → Haiku (Hermes — через
 OpenRouter).
 
 **Реальные харнесы — только Claude Code и Hermes.** Codex скипаем: в его колонке осталось

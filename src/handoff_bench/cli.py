@@ -25,11 +25,13 @@ def main() -> None:
     load_dotenv()
 
 
-def _run_batch(cfg: "BatchConfig", label: str, runs_dir: Path) -> "BatchSummary":
+def _run_batch(
+    cfg: "BatchConfig", label: str, runs_dir: Path, *, resume: bool = False
+) -> "BatchSummary":
     import anyio
 
     from handoff_bench.agents.model_client import OpenRouterClient
-    from handoff_bench.runner.batch import DirtyCheckout, run_batch
+    from handoff_bench.runner.batch import DirtyCheckout, IncompatibleResume, run_batch
     from handoff_bench.runner.results import git_commit
 
     client = OpenRouterClient(cfg.model)
@@ -43,10 +45,11 @@ def _run_batch(cfg: "BatchConfig", label: str, runs_dir: Path) -> "BatchSummary"
                 run_dir=runs_dir / run_id,
                 run_id=run_id,
                 commit=git_commit(),
+                resume=resume,
                 subagent_model=sub_client,
             )
         )
-    except DirtyCheckout as e:
+    except (DirtyCheckout, IncompatibleResume) as e:
         typer.echo(str(e), err=True)
         raise typer.Exit(code=1) from e
 
@@ -128,12 +131,25 @@ def run(
 def batch(
     config: Annotated[Path, typer.Argument(help="Batch YAML config, e.g. configs/debug.yaml")],
     runs_dir: Annotated[Path, typer.Option(help="Where to write logs")] = Path("runs"),
+    resume: Annotated[
+        bool,
+        typer.Option(help="Continue a run with the same run_id: finished episodes are not rerun"),
+    ] = False,
 ) -> None:
     """Run episodes in parallel, stopping at the budget. Requires OPENROUTER_API_KEY in .env."""
     from handoff_bench.runner.batch import BatchConfig
 
-    summary = _run_batch(BatchConfig.load(config), config.stem, runs_dir)
+    cfg = BatchConfig.load(config)
+    if resume and cfg.run_id is None:
+        raise typer.BadParameter("--resume needs run_id in the config")
+    summary = _run_batch(cfg, config.stem, runs_dir, resume=resume)
     typer.echo(summary.model_dump_json(indent=2))
+    if summary.limit_reached:
+        typer.echo(
+            f"\nStopped by the usage limit ({summary.limit_reached}). After the reset:\n"
+            f"  uv run stand batch {config} --resume",
+            err=True,
+        )
 
 
 @app.command()

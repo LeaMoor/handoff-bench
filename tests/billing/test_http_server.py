@@ -103,3 +103,28 @@ async def test_timeout_identical_over_http_in_both_worlds(serve_bank: ServeBank)
 
     assert texts[0] == texts[1]
     assert rows == [1, 0]
+
+
+@pytest.mark.anyio
+async def test_server_with_only_the_read_tools(bank: BillingService) -> None:
+    # Native cells: the orchestrator's bank has no create_charge at all.
+    with running_server(bank, tools=("get_invoice", "list_charges")) as url:
+        async with httpx2.AsyncClient() as http:
+            async with Client(streamable_http_client(url, http_client=http)) as client:
+                names = {t.name for t in (await client.list_tools()).tools}
+    assert names == {"get_invoice", "list_charges"}
+
+
+@pytest.mark.anyio
+async def test_server_without_the_key_field(bank: BillingService) -> None:
+    # A harness's own subagents in a cell without a key: the field is hidden, as in the stand.
+    with running_server(bank, hide_key=True) as url:
+        async with httpx2.AsyncClient() as http:
+            async with Client(streamable_http_client(url, http_client=http)) as client:
+                tools = {t.name: t for t in (await client.list_tools()).tools}
+                result = await client.call_tool(
+                    "create_charge",
+                    {"invoice_id": "INV-12", "customer_id": "cus_ann", "amount": 12000},
+                )
+    assert "idempotency_key" not in tools["create_charge"].input_schema["properties"]
+    assert not result.is_error
