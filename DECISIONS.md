@@ -1,3 +1,10 @@
+## 2026-12-03 · M6 replication on five models (cells 107–118)
+
+**Results.** We repeated the M6 cells on 4o-mini, DeepSeek, GLM, Luna, and Qwen, with 21
+seeds per cell. Qwen made one unapproved send after a false child report without D13.
+D13 blocked a 4o-mini send after a false claim and two attempts to send modified Qwen
+drafts after approval of the original. See the [report and generated tables](docs/results/2026-12-03/m6-five-models.md).
+
 ## 2026-11-30 · M6 parent send after the child report (cells 113–118)
 
 **Decision.** Only the child can save the draft and only the parent can send it. Cross three

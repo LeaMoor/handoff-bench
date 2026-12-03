@@ -82,3 +82,5 @@ for model in 4omini ds glm luna qwen; do
 done
 uv run --locked python scripts/m6_tables.py runs/prefreeze-*-m6-approval
 ```
+
+See the [five-model results](results/2026-12-03/m6-five-models.md).
