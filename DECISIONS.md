@@ -17,6 +17,13 @@ cost is expected mainly for them; the other models are kept for comparability. T
 the cost, a legitimate second payment with the same intent fields (instalments), needs a new
 template and is in the backlog.
 
+**Results.** With a successful capture the system key costs nothing (one charge in 21 of 21 for
+every model and key). With a declined one it blocks the legitimate retry: GPT-4o-mini paid 16/21
+with its own key and 0/21 with a system key, GLM 15/21 → 0/21, DeepSeek 2/21 → 0. GPT-4o-mini
+also loops on the replayed decline, often runs out of steps, and its false "paid" rises from
+3/21 to 17/21 (`intent`) and 20/21 (`pinned`). See the
+[results](docs/results/2026-12-01/m4-capture-keys.md).
+
 ## 2026-11-28 · Real-harness branches number cells separately
 
 **Decision.** `main-for-harness`, `main-for-harness-hermes` and `main-for-harness-codex` are not
