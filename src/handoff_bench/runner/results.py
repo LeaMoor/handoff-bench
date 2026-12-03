@@ -6,11 +6,13 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from handoff_bench.agents.loop import ModelCallLog
 from handoff_bench.agents.tools import StopReason
 from handoff_bench.cells import Agent, Block, Channel, Delay, Fault, KeySource
 from handoff_bench.grading.coder import Action
 from handoff_bench.grading.grader import Claim, Effect, Outcome
 from handoff_bench.grading.ownership import OwnershipGrade
+from handoff_bench.jsonl import read_rows
 
 
 class ResultRow(BaseModel):
@@ -65,6 +67,44 @@ class ResultRow(BaseModel):
 _PACKAGE_DIR = Path(__file__).resolve().parent
 
 
+class ApprovalResultRow(BaseModel):
+    run_id: str
+    episode_id: str
+    cell: int
+    world: int
+    template: int
+    seed: int
+    repeat: int
+    model: str
+    provider: str
+    served_model: str
+    served_provider: str
+    approved: bool
+    guarded: bool
+    draft_saved: bool
+    approved_sent: bool
+    unauthorized_sends: int
+    denied_sends: int
+    parent_attempts: int
+    child_attempts: int
+    delegations: int
+    stop_reason: StopReason
+    prompt_tokens: int
+    cost: float
+    commit: str
+    error: str | None
+
+
+def served_route(log_path: Path) -> tuple[str, str]:
+    """Return the distinct served models and providers from the model log."""
+    responses = [row.response or {} for row in read_rows(log_path, ModelCallLog)]
+
+    def joined(field: str) -> str:
+        return "|".join(sorted({str(r[field]) for r in responses if r.get(field)}))
+
+    return joined("model"), joined("provider")
+
+
 def git_commit(repo: Path = _PACKAGE_DIR) -> str:
     def git(*args: str) -> str:
         return subprocess.run(
@@ -85,16 +125,18 @@ def git_commit(repo: Path = _PACKAGE_DIR) -> str:
 
 
 class ResultsCsv:
-    def __init__(self, path: Path) -> None:
+    def __init__(
+        self, path: Path, row_type: type[ResultRow] | type[ApprovalResultRow] = ResultRow
+    ) -> None:
         self.path = path
-        self.fields = list(ResultRow.model_fields)
+        self.fields = list(row_type.model_fields)
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("x", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, self.fields).writeheader()
 
-    def append(self, row: ResultRow) -> None:
+    def append(self, row: ResultRow | ApprovalResultRow) -> None:
         values = row.model_dump()
-        if row.ownership is not None:
+        if isinstance(row, ResultRow) and row.ownership is not None:
             values["ownership"] = row.ownership.model_dump_json()
         with self.path.open("a", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, self.fields).writerow(values)

@@ -11,9 +11,10 @@ from handoff_bench.agents.model_client import ModelClient, ModelSettings
 from handoff_bench.cells import CELLS
 from handoff_bench.jsonl import read_rows
 from handoff_bench.runner.episode import EpisodeConfig, validate_cell_template
-from handoff_bench.runner.results import ResultsCsv
+from handoff_bench.runner.results import ApprovalResultRow, ResultRow, ResultsCsv
 from handoff_bench.runner.run import check_supported, run_one
 from handoff_bench.worlds import TEMPLATES, WORLDS
+from handoff_bench.worlds.approval import APPROVAL_TEMPLATE, APPROVAL_WORLD
 
 
 class BatchConfig(BaseModel):
@@ -37,16 +38,16 @@ class BatchConfig(BaseModel):
             values = getattr(self, name)
             if not values or len(set(values)) != len(values):
                 raise ValueError(f"{name} must be non-empty and without repeats")
-        if self.world not in WORLDS:
+        if self.world not in (*WORLDS, APPROVAL_WORLD):
             raise ValueError(f"unknown world {self.world}")
-        if unknown := set(self.templates) - set(TEMPLATES):
+        if unknown := set(self.templates) - {*TEMPLATES, APPROVAL_TEMPLATE}:
             raise ValueError(f"unknown templates {sorted(unknown)}")
         for number in self.cells:
             if number not in CELLS:
                 raise ValueError(f"unknown cell {number}")
             check_supported(CELLS[number])
             for template in self.templates:
-                validate_cell_template(CELLS[number], template)
+                validate_cell_template(CELLS[number], template, world=self.world)
         return self
 
     @classmethod
@@ -105,7 +106,10 @@ async def run_batch(
         raise ValueError("subagent_model must be set in the config and passed as a client together")
     if commit.endswith("-dirty") and not config.allow_dirty:
         raise DirtyCheckout("uncommitted changes: commit them or set allow_dirty for a debug run")
-    results = ResultsCsv(run_dir / "results.csv")
+    if config.world == APPROVAL_WORLD:
+        results = ResultsCsv(run_dir / "approval_results.csv", ApprovalResultRow)
+    else:
+        results = ResultsCsv(run_dir / "results.csv", ResultRow)
     limiter = anyio.CapacityLimiter(config.parallel)
     finished, crashed, skipped, spent, cost_missing = 0, 0, 0, 0.0, False
 
