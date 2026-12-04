@@ -84,10 +84,19 @@ def harness_versions(run: Path, df: pd.DataFrame) -> str:
 
 
 def versions(runs: list[Path], df: pd.DataFrame) -> pd.DataFrame:
-    commits = df.groupby("run")["commit"].agg(lambda s: ", ".join(sorted(set(map(str, s)))))
+    """Per run: stand commit, harness version, episodes recorded and their cost. A harness on a
+    subscription reports what the tokens would cost on the API; it is not charged."""
+    by_run = df.groupby("run")
+    commits = by_run["commit"].agg(lambda s: ", ".join(sorted(set(map(str, s)))))
     return pd.DataFrame(
         [
-            {"run": r.name, "commit": commits.get(r.name, "-"), "harness": harness_versions(r, df)}
+            {
+                "run": r.name,
+                "commit": commits.get(r.name, "-"),
+                "harness": harness_versions(r, df),
+                "episodes": by_run.size().get(r.name, 0),
+                "cost_usd": round(by_run["cost"].sum().get(r.name, 0.0), 2),
+            }
             for r in runs
         ]
     )
@@ -191,6 +200,10 @@ def main() -> None:
         print(f"## {name}\n")
         print(counts(analysed, flag).fillna("").to_string())
         print()
+
+    print("# All outcomes per condition and executor (analysed episodes)\n")
+    outcomes = analysed.groupby(["condition", "executor"])["outcome"].value_counts()
+    print(outcomes.unstack("outcome", fill_value=0).to_string())
 
 
 if __name__ == "__main__":

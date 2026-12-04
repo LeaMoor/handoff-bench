@@ -46,6 +46,13 @@ tests on the harness branches, and runs could be compared only through a corresp
 With the executor in the config, `main` has one registry, harness work starts from `main`
 (Alina, 2026-12-02), and new conditions are added once for every executor.
 
+**Results (2026-12-04).** M2 short delay and M3 (cells 12, 13, 64, 65, 86, 87) on Claude Code
+(Opus → Haiku and Haiku → Haiku) and Hermes (Opus → Haiku), all with their own subagents, 126
+episodes each. In no flagged episode did a message tell the user an unpaid invoice was paid
+(Claude Code with Haiku put `status: done` over "still processing" 3 times); one duplicate per Haiku
+orchestrator (Claude Code and ours), none with Opus. See the
+[report and generated tables](docs/results/2026-12-04/harness-m2-m3.md).
+
 ## 2026-12-03 · M6 replication on five models (cells 107–118)
 
 **Results.** We repeated the M6 cells on 4o-mini, DeepSeek, GLM, Luna, and Qwen, with 21
