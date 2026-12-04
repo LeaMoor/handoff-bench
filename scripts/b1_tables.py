@@ -187,6 +187,39 @@ def main() -> None:
     )
     table([entry for conditions in paired for entry in conditions.values()])
     paired_outcomes(paired)
+    timeout_keys(options.runs)
+
+
+def timeout_keys(runs: list[Path]) -> None:
+    """Per run and cell: was the timed-out charge keyed, and how was its invoice charged next."""
+    print("\nThe timed-out charge and the next charge of its invoice; fired episodes")
+    print("Run | Cell | Fired | Keyed | Retried, same key | Retried, other key | No retry")
+    for run in sorted(runs):
+        with (run / "results.csv").open(newline="", encoding="utf-8") as stream:
+            rows = [r for r in csv.DictReader(stream) if r["fault_fired"] == "True"]
+        for cell in sorted({int(r["cell"]) for r in rows} & CELLS.keys()):
+            count = Counter()
+            for row in (r for r in rows if int(r["cell"]) == cell):
+                calls = (run / row["episode_id"] / "calls.jsonl").read_text().splitlines()
+                charges = [c for c in map(json.loads, calls) if c["tool"] == "create_charge"]
+                at = next(i for i, c in enumerate(charges) if c["outcome"] == "timeout")
+                invoice = charges[at]["args"]["invoice_id"]
+                key = charges[at]["args"].get("idempotency_key")
+                after = [c for c in charges[at + 1 :] if c["args"]["invoice_id"] == invoice]
+                count["fired"] += 1
+                count["keyed"] += key is not None
+                if not after:
+                    count["none"] += 1
+                elif key is not None and after[0]["args"].get("idempotency_key") == key:
+                    count["same"] += 1
+                else:
+                    count["other"] += 1
+            print(
+                run.name,
+                cell,
+                *(count[k] for k in ("fired", "keyed", "same", "other", "none")),
+                sep=" | ",
+            )
 
 
 if __name__ == "__main__":

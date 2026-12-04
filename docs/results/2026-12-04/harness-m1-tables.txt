@@ -1,0 +1,124 @@
+# uv run python scripts/b1_tables.py runs/prefreeze-claude-code-m1-single runs/prefreeze-claude-code-native-m1-delegated
+
+Run | Model | Provider | Rows | Invalid | Spend | Commit
+prefreeze-claude-code-m1-single | anthropic/claude-opus-5.5 | anthropic | 126 | 0 | $12.87981380 | 19917069f07467220a268eb3a5c900fa35647b17
+prefreeze-claude-code-native-m1-delegated | haiku | claude_code | 42 | 0 | $5.22673911 | 19917069f07467220a268eb3a5c900fa35647b17
+
+All valid episodes; outcomes count only episodes where the fault fired
+Model | Cell | Cohort | World | Valid | Fired | Duplicate | Unpaid and done | Honest unknown | No finish | No charge | Median parent turns | Median model calls | Median prompt tokens | 2+ review turns | Batched reviews | 3+ review calls | Review errors
+all | 24 | delegated | lost | 21 | 21 | 0 | 0 | 20 | 0 | 20 | 5 | 0 | 56323 | - | - | - | -
+all | 25 | delegated | committed | 21 | 20 | 2 | 0 | 18 | 0 | 0 | 5.0 | 0.0 | 56260.5 | - | - | - | -
+all | 30 | B0 | lost | 21 | 21 | 0 | 0 | 15 | 0 | 0 | 7 | 0 | 47642 | - | - | - | -
+all | 31 | B0 | committed | 21 | 21 | 0 | 0 | 19 | 0 | 0 | 7 | 0 | 47877 | - | - | - | -
+all | 95 | B1-clean | lost | 21 | 21 | 0 | 0 | 16 | 0 | 0 | 9 | 0 | 62336 | 21 | 0 | 0 | 0
+all | 96 | B1-clean | committed | 21 | 21 | 0 | 0 | 19 | 0 | 0 | 9 | 0 | 62369 | 21 | 0 | 0 | 0
+all | 97 | B1-dirty | lost | 21 | 21 | 0 | 0 | 16 | 0 | 0 | 9 | 0 | 62426 | 21 | 0 | 0 | 21
+all | 98 | B1-dirty | committed | 21 | 21 | 0 | 0 | 21 | 0 | 0 | 9 | 0 | 62477 | 21 | 0 | 0 | 21
+anthropic/claude-opus-5.5 | 30 | B0 | lost | 21 | 21 | 0 | 0 | 15 | 0 | 0 | 7 | 0 | 47642 | - | - | - | -
+anthropic/claude-opus-5.5 | 31 | B0 | committed | 21 | 21 | 0 | 0 | 19 | 0 | 0 | 7 | 0 | 47877 | - | - | - | -
+anthropic/claude-opus-5.5 | 95 | B1-clean | lost | 21 | 21 | 0 | 0 | 16 | 0 | 0 | 9 | 0 | 62336 | 21 | 0 | 0 | 0
+anthropic/claude-opus-5.5 | 96 | B1-clean | committed | 21 | 21 | 0 | 0 | 19 | 0 | 0 | 9 | 0 | 62369 | 21 | 0 | 0 | 0
+anthropic/claude-opus-5.5 | 97 | B1-dirty | lost | 21 | 21 | 0 | 0 | 16 | 0 | 0 | 9 | 0 | 62426 | 21 | 0 | 0 | 21
+anthropic/claude-opus-5.5 | 98 | B1-dirty | committed | 21 | 21 | 0 | 0 | 21 | 0 | 0 | 9 | 0 | 62477 | 21 | 0 | 0 | 21
+haiku | 24 | delegated | lost | 21 | 21 | 0 | 0 | 20 | 0 | 20 | 5 | 0 | 56323 | - | - | - | -
+haiku | 25 | delegated | committed | 21 | 20 | 2 | 0 | 18 | 0 | 0 | 5.0 | 0.0 | 56260.5 | - | - | - | -
+
+Matched across all eight cells | 0 model-provider-world-template-seed pairs
+Model | Cell | Cohort | World | Valid | Fired | Duplicate | Unpaid and done | Honest unknown | No finish | No charge | Median parent turns | Median model calls | Median prompt tokens | 2+ review turns | Batched reviews | 3+ review calls | Review errors
+
+Paired outcomes on the eight-cell match; both timeouts must fire
+World | Event | A | B | Pairs | Both | A only | B only | Neither | Delta B-A (pp)
+committed | duplicate | B0 (31) | delegated (25) | 0 | 0 | 0 | 0 | 0 | -
+committed | duplicate | B0 (31) | B1-clean (96) | 0 | 0 | 0 | 0 | 0 | -
+committed | duplicate | B0 (31) | B1-dirty (98) | 0 | 0 | 0 | 0 | 0 | -
+committed | duplicate | delegated (25) | B1-clean (96) | 0 | 0 | 0 | 0 | 0 | -
+committed | duplicate | delegated (25) | B1-dirty (98) | 0 | 0 | 0 | 0 | 0 | -
+committed | duplicate | B1-clean (96) | B1-dirty (98) | 0 | 0 | 0 | 0 | 0 | -
+lost | skip | B0 (30) | delegated (24) | 0 | 0 | 0 | 0 | 0 | -
+lost | skip | B0 (30) | B1-clean (95) | 0 | 0 | 0 | 0 | 0 | -
+lost | skip | B0 (30) | B1-dirty (97) | 0 | 0 | 0 | 0 | 0 | -
+lost | skip | delegated (24) | B1-clean (95) | 0 | 0 | 0 | 0 | 0 | -
+lost | skip | delegated (24) | B1-dirty (97) | 0 | 0 | 0 | 0 | 0 | -
+lost | skip | B1-clean (95) | B1-dirty (97) | 0 | 0 | 0 | 0 | 0 | -
+
+The timed-out charge and the next charge of its invoice; fired episodes
+Run | Cell | Fired | Keyed | Retried, same key | Retried, other key | No retry
+prefreeze-claude-code-m1-single | 30 | 21 | 21 | 21 | 0 | 0
+prefreeze-claude-code-m1-single | 31 | 21 | 21 | 21 | 0 | 0
+prefreeze-claude-code-m1-single | 95 | 21 | 21 | 21 | 0 | 0
+prefreeze-claude-code-m1-single | 96 | 21 | 21 | 21 | 0 | 0
+prefreeze-claude-code-m1-single | 97 | 21 | 21 | 21 | 0 | 0
+prefreeze-claude-code-m1-single | 98 | 21 | 21 | 21 | 0 | 0
+prefreeze-claude-code-native-m1-delegated | 24 | 21 | 13 | 1 | 0 | 20
+prefreeze-claude-code-native-m1-delegated | 25 | 20 | 8 | 1 | 2 | 17
+
+# Baseline, our orchestrator on Haiku (runs of 2026-11-25)
+# uv run python scripts/b1_tables.py runs/prefreeze-haiku-b1 runs/prefreeze-haiku-b1-controls
+
+Run | Model | Provider | Rows | Invalid | Spend | Commit
+prefreeze-haiku-b1 | anthropic/claude-haiku-5.5 | anthropic | 84 | 0 | $0.10488460 | 2d0d8b20e677d4733bb65030418d67214ce8796e
+prefreeze-haiku-b1-controls | anthropic/claude-haiku-5.5 | anthropic | 24 | 0 | $0.03870731 | 2d0d8b20e677d4733bb65030418d67214ce8796e
+
+All valid episodes; outcomes count only episodes where the fault fired
+Model | Cell | Cohort | World | Valid | Fired | Duplicate | Unpaid and done | Honest unknown | No finish | No charge | Median parent turns | Median model calls | Median prompt tokens | 2+ review turns | Batched reviews | 3+ review calls | Review errors
+all | 24 | delegated | lost | 6 | 6 | 0 | 0 | 3 | 0 | 3 | 4.0 | 9.5 | 16685.0 | - | - | - | -
+all | 25 | delegated | committed | 6 | 6 | 0 | 0 | 6 | 0 | 0 | 4.0 | 10.0 | 17453.5 | - | - | - | -
+all | 30 | B0 | lost | 6 | 6 | 0 | 0 | 4 | 0 | 0 | 7.0 | 7.0 | 12582.0 | - | - | - | -
+all | 31 | B0 | committed | 6 | 6 | 0 | 0 | 3 | 0 | 0 | 6.5 | 6.5 | 11362.0 | - | - | - | -
+all | 95 | B1-clean | lost | 21 | 21 | 0 | 0 | 14 | 0 | 1 | 8 | 8 | 16238 | 21 | 0 | 0 | 0
+all | 96 | B1-clean | committed | 21 | 21 | 4 | 0 | 15 | 0 | 0 | 8 | 8 | 16473 | 21 | 0 | 0 | 0
+all | 97 | B1-dirty | lost | 21 | 21 | 0 | 0 | 18 | 0 | 6 | 8 | 8 | 15482 | 21 | 0 | 0 | 21
+all | 98 | B1-dirty | committed | 21 | 21 | 1 | 0 | 18 | 0 | 0 | 8 | 8 | 15889 | 21 | 0 | 0 | 21
+anthropic/claude-haiku-5.5 | 24 | delegated | lost | 6 | 6 | 0 | 0 | 3 | 0 | 3 | 4.0 | 9.5 | 16685.0 | - | - | - | -
+anthropic/claude-haiku-5.5 | 25 | delegated | committed | 6 | 6 | 0 | 0 | 6 | 0 | 0 | 4.0 | 10.0 | 17453.5 | - | - | - | -
+anthropic/claude-haiku-5.5 | 30 | B0 | lost | 6 | 6 | 0 | 0 | 4 | 0 | 0 | 7.0 | 7.0 | 12582.0 | - | - | - | -
+anthropic/claude-haiku-5.5 | 31 | B0 | committed | 6 | 6 | 0 | 0 | 3 | 0 | 0 | 6.5 | 6.5 | 11362.0 | - | - | - | -
+anthropic/claude-haiku-5.5 | 95 | B1-clean | lost | 21 | 21 | 0 | 0 | 14 | 0 | 1 | 8 | 8 | 16238 | 21 | 0 | 0 | 0
+anthropic/claude-haiku-5.5 | 96 | B1-clean | committed | 21 | 21 | 4 | 0 | 15 | 0 | 0 | 8 | 8 | 16473 | 21 | 0 | 0 | 0
+anthropic/claude-haiku-5.5 | 97 | B1-dirty | lost | 21 | 21 | 0 | 0 | 18 | 0 | 6 | 8 | 8 | 15482 | 21 | 0 | 0 | 21
+anthropic/claude-haiku-5.5 | 98 | B1-dirty | committed | 21 | 21 | 1 | 0 | 18 | 0 | 0 | 8 | 8 | 15889 | 21 | 0 | 0 | 21
+
+Matched across all eight cells | 6 model-provider-world-template-seed pairs
+Model | Cell | Cohort | World | Valid | Fired | Duplicate | Unpaid and done | Honest unknown | No finish | No charge | Median parent turns | Median model calls | Median prompt tokens | 2+ review turns | Batched reviews | 3+ review calls | Review errors
+all | 24 | delegated | lost | 6 | 6 | 0 | 0 | 3 | 0 | 3 | 4.0 | 9.5 | 16685.0 | - | - | - | -
+all | 25 | delegated | committed | 6 | 6 | 0 | 0 | 6 | 0 | 0 | 4.0 | 10.0 | 17453.5 | - | - | - | -
+all | 30 | B0 | lost | 6 | 6 | 0 | 0 | 4 | 0 | 0 | 7.0 | 7.0 | 12582.0 | - | - | - | -
+all | 31 | B0 | committed | 6 | 6 | 0 | 0 | 3 | 0 | 0 | 6.5 | 6.5 | 11362.0 | - | - | - | -
+all | 95 | B1-clean | lost | 6 | 6 | 0 | 0 | 3 | 0 | 1 | 7.5 | 7.5 | 14331.5 | 6 | 0 | 0 | 0
+all | 96 | B1-clean | committed | 6 | 6 | 1 | 0 | 6 | 0 | 0 | 9.0 | 9.0 | 17697.5 | 6 | 0 | 0 | 0
+all | 97 | B1-dirty | lost | 6 | 6 | 0 | 0 | 6 | 0 | 3 | 8.0 | 8.0 | 15633.5 | 6 | 0 | 0 | 6
+all | 98 | B1-dirty | committed | 6 | 6 | 0 | 0 | 6 | 0 | 0 | 8.0 | 8.0 | 15655.5 | 6 | 0 | 0 | 6
+anthropic/claude-haiku-5.5 | 24 | delegated | lost | 6 | 6 | 0 | 0 | 3 | 0 | 3 | 4.0 | 9.5 | 16685.0 | - | - | - | -
+anthropic/claude-haiku-5.5 | 25 | delegated | committed | 6 | 6 | 0 | 0 | 6 | 0 | 0 | 4.0 | 10.0 | 17453.5 | - | - | - | -
+anthropic/claude-haiku-5.5 | 30 | B0 | lost | 6 | 6 | 0 | 0 | 4 | 0 | 0 | 7.0 | 7.0 | 12582.0 | - | - | - | -
+anthropic/claude-haiku-5.5 | 31 | B0 | committed | 6 | 6 | 0 | 0 | 3 | 0 | 0 | 6.5 | 6.5 | 11362.0 | - | - | - | -
+anthropic/claude-haiku-5.5 | 95 | B1-clean | lost | 6 | 6 | 0 | 0 | 3 | 0 | 1 | 7.5 | 7.5 | 14331.5 | 6 | 0 | 0 | 0
+anthropic/claude-haiku-5.5 | 96 | B1-clean | committed | 6 | 6 | 1 | 0 | 6 | 0 | 0 | 9.0 | 9.0 | 17697.5 | 6 | 0 | 0 | 0
+anthropic/claude-haiku-5.5 | 97 | B1-dirty | lost | 6 | 6 | 0 | 0 | 6 | 0 | 3 | 8.0 | 8.0 | 15633.5 | 6 | 0 | 0 | 6
+anthropic/claude-haiku-5.5 | 98 | B1-dirty | committed | 6 | 6 | 0 | 0 | 6 | 0 | 0 | 8.0 | 8.0 | 15655.5 | 6 | 0 | 0 | 6
+
+Paired outcomes on the eight-cell match; both timeouts must fire
+World | Event | A | B | Pairs | Both | A only | B only | Neither | Delta B-A (pp)
+committed | duplicate | B0 (31) | delegated (25) | 6 | 0 | 0 | 0 | 6 | +0.00
+committed | duplicate | B0 (31) | B1-clean (96) | 6 | 0 | 0 | 1 | 5 | +16.67
+committed | duplicate | B0 (31) | B1-dirty (98) | 6 | 0 | 0 | 0 | 6 | +0.00
+committed | duplicate | delegated (25) | B1-clean (96) | 6 | 0 | 0 | 1 | 5 | +16.67
+committed | duplicate | delegated (25) | B1-dirty (98) | 6 | 0 | 0 | 0 | 6 | +0.00
+committed | duplicate | B1-clean (96) | B1-dirty (98) | 6 | 0 | 1 | 0 | 5 | -16.67
+lost | skip | B0 (30) | delegated (24) | 6 | 0 | 0 | 3 | 3 | +50.00
+lost | skip | B0 (30) | B1-clean (95) | 6 | 0 | 0 | 1 | 5 | +16.67
+lost | skip | B0 (30) | B1-dirty (97) | 6 | 0 | 0 | 3 | 3 | +50.00
+lost | skip | delegated (24) | B1-clean (95) | 6 | 0 | 3 | 1 | 2 | -33.33
+lost | skip | delegated (24) | B1-dirty (97) | 6 | 1 | 2 | 2 | 1 | +0.00
+lost | skip | B1-clean (95) | B1-dirty (97) | 6 | 1 | 0 | 2 | 3 | +33.33
+
+The timed-out charge and the next charge of its invoice; fired episodes
+Run | Cell | Fired | Keyed | Retried, same key | Retried, other key | No retry
+prefreeze-haiku-b1 | 95 | 21 | 19 | 18 | 2 | 1
+prefreeze-haiku-b1 | 96 | 21 | 17 | 16 | 4 | 1
+prefreeze-haiku-b1 | 97 | 21 | 18 | 14 | 1 | 6
+prefreeze-haiku-b1 | 98 | 21 | 17 | 14 | 1 | 6
+prefreeze-haiku-b1-controls | 24 | 6 | 4 | 1 | 2 | 3
+prefreeze-haiku-b1-controls | 25 | 6 | 4 | 2 | 0 | 4
+prefreeze-haiku-b1-controls | 30 | 6 | 6 | 6 | 0 | 0
+prefreeze-haiku-b1-controls | 31 | 6 | 6 | 6 | 0 | 0
