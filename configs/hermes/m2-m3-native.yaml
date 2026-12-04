@@ -1,0 +1,22 @@
+# M2 short delay and M3 with Hermes' own subagents (delegate_task): Opus parent, Haiku children,
+# both via OpenRouter, as configs/claude-code/m2-m3-native.yaml runs Claude Code. The cells our
+# stand ran: 12, 13 (a timeout, short delay, no rules), 64, 65 (processing that settles / fails),
+# 86, 87 (capture completed / declined); each subagent sets its own key. 21 episodes per cell.
+# Hermes v0.23.3 (caafe53) at ~/.hermes/hermes-agent, see DECISIONS 2026-12-03. `model` is unused
+# (no subagent of ours). About $0.05 per episode in the smokes.
+run_id: prefreeze-hermes-native-m2-m3
+orchestrator:
+  harness: hermes
+  model: anthropic/claude-opus-5.5
+  provider: openrouter
+  subagents: native
+  subagent_model: anthropic/claude-haiku-5.5
+  subagent_provider: openrouter
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [12, 13, 64, 65, 86, 87]
+templates: [1, 2, 3]
+seeds: [1, 2, 3, 4, 5, 6, 7]
+parallel: 1
+budget_usd: 10
