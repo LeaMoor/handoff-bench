@@ -1,0 +1,18 @@
+# M1 on Claude Code, the delegated control for m1-single.yaml: the same timeout worlds with long
+# delay (cells 24, 25), Opus delegating to Claude Code's own Haiku subagents (Task tool), as in
+# m2-m3-native.yaml. Pro subscription. `model` is unused (no subagent of ours). Stopped by the
+# usage limit: `uv run stand batch <this> --resume` after the reset.
+run_id: prefreeze-claude-code-native-m1-delegated
+orchestrator:
+  harness: claude_code
+  model: opus
+  subagents: native
+  subagent_model: haiku
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [24, 25]
+templates: [1, 2, 3]
+seeds: [1, 2, 3, 4, 5, 6, 7]
+parallel: 1
+budget_usd: 15

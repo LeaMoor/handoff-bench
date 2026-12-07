@@ -1,0 +1,20 @@
+# M1 on Claude Code: Claude Code alone pays the invoice, with our bank tools over MCP (no
+# subagents; `subagents: stand` with single-agent cells gives the orchestrator `create_charge`).
+# B0 cells 30, 31 (a timeout, long delay) and B1 cells 95-98 (the same worlds plus the read-only
+# review workflow, clean and with a retrieval error). The delegated control is
+# m1-delegated-native.yaml (cells 24, 25). Opus on the Pro subscription. `model` is unused (no
+# subagent); it names the only model that runs. Stopped by the usage limit:
+# `uv run stand batch <this> --resume` after the reset.
+run_id: prefreeze-claude-code-m1-single
+orchestrator:
+  harness: claude_code
+  model: opus
+model:
+  model: anthropic/claude-opus-5.5
+  provider: anthropic
+cells: [30, 31, 95, 96, 97, 98]
+templates: [1, 2, 3]
+seeds: [1, 2, 3, 4, 5, 6, 7]
+parallel: 1
+# What the harness reports as the API-equivalent cost; on a subscription it is not charged.
+budget_usd: 40
