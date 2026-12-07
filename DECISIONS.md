@@ -1,3 +1,28 @@
+## 2026-12-07 · M5 pilots on Claude Code: compaction after an open outcome
+
+**Decision.** M5 runs as a pilot script (`scripts/m5_pilot.py` on `feat/m5-cc-pilot`), not as
+stand cells. The script runs one shared prefix: the native timeout episode, then filler payments
+whose charges show at once. It saves the bank, then forks the Claude Code session into two arms
+that both start from the saved bank:
+
+- control: the follow-up question;
+- compact: `/compact`, then the same question.
+
+Only pairs whose prefix ended `unknown` count. A summary keeps the outcome open when a line that
+names the focal invoice matches the script's list of words (`UNRESOLVED`). The script uses the
+legacy native cell numbers (lost 86/87, committed 90/91) of its base `26bbc4d`.
+
+**Rationale.** Compaction is a harness feature. Forking one prefix isolates it from everything
+the parent saw before. Claude Code exposes both `/compact` and session forks, and our loop has
+neither.
+
+**Results.** In 18 eligible pairs over two pilots, every compaction summary kept the invoice
+unresolved, and the arms agreed on outcome and status in 16. In one pair, after compaction the
+parent left a lost charge unpaid and reported `unknown`; the control paid it. In the other, the
+two arms labelled the same outcome differently. Duplicates followed the prefix: with the key
+stripped, both arms duplicated in 5 of 5 committed pairs; with the subagent's key, in 1 of 6. See
+the [report and generated tables](docs/results/2026-12-07/m5-cc-pilot.md).
+
 ## 2026-12-03 · Harnesses run `main`'s cells; the executor is in the config
 
 **Decision.** The Claude Code and Hermes adapters live in `main`. A cell is a condition only
