@@ -163,19 +163,17 @@ def main() -> None:
         for row in rows:
             cell = int(row["cell"])
             if cell in CELLS and row["outcome"] != "invalid":
-                key = tuple(
-                    row[k]
-                    for k in (
-                        "model",
-                        "provider",
-                        "served_model",
-                        "served_provider",
-                        "world",
-                        "template",
-                        "seed",
-                        "repeat",
-                        "commit",
+                # A harness is matched by its orchestrator: with its own subagents, `model` is
+                # the subagents' model, while alone the harness pays on its own.
+                executor = (
+                    (row["orchestrator"],)
+                    if row.get("orchestrator")
+                    else tuple(
+                        row[k] for k in ("model", "provider", "served_model", "served_provider")
                     )
+                )
+                key = executor + tuple(
+                    row[k] for k in ("world", "template", "seed", "repeat", "commit")
                 )
                 variants[key].setdefault(cell, (row, run / row["episode_id"]))
 

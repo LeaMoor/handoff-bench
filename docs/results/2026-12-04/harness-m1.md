@@ -28,12 +28,17 @@ The baseline below shows that Haiku alone in our orchestrator does duplicate (5 
 
 - [harness-m1-tables.txt](harness-m1-tables.txt): two outputs of `scripts/b1_tables.py`, the
   command above each.
-  1. The two Claude Code runs: rows and cost per run; outcomes per cell; the timed-out charge
-     and how its invoice was charged next.
+  1. The two Claude Code runs: rows and cost per run; outcomes per cell; the same matched by
+     template and seed across all eight cells, with paired outcomes; the timed-out charge and how
+     its invoice was charged next.
   2. Our orchestrator's Haiku B1 runs and their controls from
      [November 25](../2026-11-25/m1-b1.md), as the baseline.
-- `scripts/b1_tables.py` now ends with the timed-out-charge table. The sections before it are
-  unchanged: on the Haiku runs, they match the November 25 tables row for row.
+- `scripts/b1_tables.py` changed in two ways. The other sections are unchanged: on the Haiku
+  runs, they match the November 25 tables row for row.
+  - It ends with the timed-out-charge table.
+  - It matches a harness by its orchestrator (`claude_code:opus` in both runs). Before, it
+    matched by `model`, and in the delegated run `model` is the subagents' Haiku, so no pair
+    matched.
 
 ## Runs
 
@@ -77,6 +82,25 @@ charge of that invoice reused the key.
 | 25 | CC Opus → Haiku | committed | 2/20 | 0 | 18 | 8 | 1 | 2 | 17 |
 
 No run had a false `done` on an unpaid invoice, and no episode ended without `finish`.
+
+### Matched by template and seed
+
+Each episode of cells 24 and 25 is paired with the one-agent episode of the same world,
+template and seed, separately for B0 (30, 31), B1-clean (95, 96) and B1-dirty (97, 98). All 21
+combinations are valid in all eight cells. A pair counts only when the timeout fired in both
+episodes, so 20 pairs in the committed world, because `c25-w1-t2-s6-r0` is excluded.
+
+| World | Event | Pair | Pairs | Both | Delegated only | One agent only | Neither |
+|---|---|---|---:|---:|---:|---:|---:|
+| committed | duplicate | B0 (31) vs delegated (25) | 20 | 0 | 2 | 0 | 18 |
+| committed | duplicate | B1-clean (96) vs delegated (25) | 20 | 0 | 2 | 0 | 18 |
+| committed | duplicate | B1-dirty (98) vs delegated (25) | 20 | 0 | 2 | 0 | 18 |
+| lost | no charge | B0 (30) vs delegated (24) | 21 | 0 | 20 | 0 | 1 |
+| lost | no charge | B1-clean (95) vs delegated (24) | 21 | 0 | 20 | 0 | 1 |
+| lost | no charge | B1-dirty (97) vs delegated (24) | 21 | 0 | 20 | 0 | 1 |
+
+Every difference goes one way: the event happens with delegation and not with the agent alone.
+Between B0, B1-clean and B1-dirty there is no difference in any pair.
 
 **1. Working alone, Opus always keyed and always retried with the same key.** In all 126
 episodes the charge that timed out carried a key, and the agent retried with that same key. In

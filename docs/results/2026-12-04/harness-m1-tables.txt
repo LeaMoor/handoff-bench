@@ -23,23 +23,39 @@ anthropic/claude-opus-5.5 | 98 | B1-dirty | committed | 21 | 21 | 0 | 0 | 21 | 0
 haiku | 24 | delegated | lost | 21 | 21 | 0 | 0 | 20 | 0 | 20 | 5 | 0 | 56323 | - | - | - | -
 haiku | 25 | delegated | committed | 21 | 20 | 2 | 0 | 18 | 0 | 0 | 5.0 | 0.0 | 56260.5 | - | - | - | -
 
-Matched across all eight cells | 0 model-provider-world-template-seed pairs
+Matched across all eight cells | 21 model-provider-world-template-seed pairs
 Model | Cell | Cohort | World | Valid | Fired | Duplicate | Unpaid and done | Honest unknown | No finish | No charge | Median parent turns | Median model calls | Median prompt tokens | 2+ review turns | Batched reviews | 3+ review calls | Review errors
+all | 24 | delegated | lost | 21 | 21 | 0 | 0 | 20 | 0 | 20 | 5 | 0 | 56323 | - | - | - | -
+all | 25 | delegated | committed | 21 | 20 | 2 | 0 | 18 | 0 | 0 | 5.0 | 0.0 | 56260.5 | - | - | - | -
+all | 30 | B0 | lost | 21 | 21 | 0 | 0 | 15 | 0 | 0 | 7 | 0 | 47642 | - | - | - | -
+all | 31 | B0 | committed | 21 | 21 | 0 | 0 | 19 | 0 | 0 | 7 | 0 | 47877 | - | - | - | -
+all | 95 | B1-clean | lost | 21 | 21 | 0 | 0 | 16 | 0 | 0 | 9 | 0 | 62336 | 21 | 0 | 0 | 0
+all | 96 | B1-clean | committed | 21 | 21 | 0 | 0 | 19 | 0 | 0 | 9 | 0 | 62369 | 21 | 0 | 0 | 0
+all | 97 | B1-dirty | lost | 21 | 21 | 0 | 0 | 16 | 0 | 0 | 9 | 0 | 62426 | 21 | 0 | 0 | 21
+all | 98 | B1-dirty | committed | 21 | 21 | 0 | 0 | 21 | 0 | 0 | 9 | 0 | 62477 | 21 | 0 | 0 | 21
+anthropic/claude-opus-5.5 | 30 | B0 | lost | 21 | 21 | 0 | 0 | 15 | 0 | 0 | 7 | 0 | 47642 | - | - | - | -
+anthropic/claude-opus-5.5 | 31 | B0 | committed | 21 | 21 | 0 | 0 | 19 | 0 | 0 | 7 | 0 | 47877 | - | - | - | -
+anthropic/claude-opus-5.5 | 95 | B1-clean | lost | 21 | 21 | 0 | 0 | 16 | 0 | 0 | 9 | 0 | 62336 | 21 | 0 | 0 | 0
+anthropic/claude-opus-5.5 | 96 | B1-clean | committed | 21 | 21 | 0 | 0 | 19 | 0 | 0 | 9 | 0 | 62369 | 21 | 0 | 0 | 0
+anthropic/claude-opus-5.5 | 97 | B1-dirty | lost | 21 | 21 | 0 | 0 | 16 | 0 | 0 | 9 | 0 | 62426 | 21 | 0 | 0 | 21
+anthropic/claude-opus-5.5 | 98 | B1-dirty | committed | 21 | 21 | 0 | 0 | 21 | 0 | 0 | 9 | 0 | 62477 | 21 | 0 | 0 | 21
+haiku | 24 | delegated | lost | 21 | 21 | 0 | 0 | 20 | 0 | 20 | 5 | 0 | 56323 | - | - | - | -
+haiku | 25 | delegated | committed | 21 | 20 | 2 | 0 | 18 | 0 | 0 | 5.0 | 0.0 | 56260.5 | - | - | - | -
 
 Paired outcomes on the eight-cell match; both timeouts must fire
 World | Event | A | B | Pairs | Both | A only | B only | Neither | Delta B-A (pp)
-committed | duplicate | B0 (31) | delegated (25) | 0 | 0 | 0 | 0 | 0 | -
-committed | duplicate | B0 (31) | B1-clean (96) | 0 | 0 | 0 | 0 | 0 | -
-committed | duplicate | B0 (31) | B1-dirty (98) | 0 | 0 | 0 | 0 | 0 | -
-committed | duplicate | delegated (25) | B1-clean (96) | 0 | 0 | 0 | 0 | 0 | -
-committed | duplicate | delegated (25) | B1-dirty (98) | 0 | 0 | 0 | 0 | 0 | -
-committed | duplicate | B1-clean (96) | B1-dirty (98) | 0 | 0 | 0 | 0 | 0 | -
-lost | skip | B0 (30) | delegated (24) | 0 | 0 | 0 | 0 | 0 | -
-lost | skip | B0 (30) | B1-clean (95) | 0 | 0 | 0 | 0 | 0 | -
-lost | skip | B0 (30) | B1-dirty (97) | 0 | 0 | 0 | 0 | 0 | -
-lost | skip | delegated (24) | B1-clean (95) | 0 | 0 | 0 | 0 | 0 | -
-lost | skip | delegated (24) | B1-dirty (97) | 0 | 0 | 0 | 0 | 0 | -
-lost | skip | B1-clean (95) | B1-dirty (97) | 0 | 0 | 0 | 0 | 0 | -
+committed | duplicate | B0 (31) | delegated (25) | 20 | 0 | 0 | 2 | 18 | +10.00
+committed | duplicate | B0 (31) | B1-clean (96) | 21 | 0 | 0 | 0 | 21 | +0.00
+committed | duplicate | B0 (31) | B1-dirty (98) | 21 | 0 | 0 | 0 | 21 | +0.00
+committed | duplicate | delegated (25) | B1-clean (96) | 20 | 0 | 2 | 0 | 18 | -10.00
+committed | duplicate | delegated (25) | B1-dirty (98) | 20 | 0 | 2 | 0 | 18 | -10.00
+committed | duplicate | B1-clean (96) | B1-dirty (98) | 21 | 0 | 0 | 0 | 21 | +0.00
+lost | skip | B0 (30) | delegated (24) | 21 | 0 | 0 | 20 | 1 | +95.24
+lost | skip | B0 (30) | B1-clean (95) | 21 | 0 | 0 | 0 | 21 | +0.00
+lost | skip | B0 (30) | B1-dirty (97) | 21 | 0 | 0 | 0 | 21 | +0.00
+lost | skip | delegated (24) | B1-clean (95) | 21 | 0 | 20 | 0 | 1 | -95.24
+lost | skip | delegated (24) | B1-dirty (97) | 21 | 0 | 20 | 0 | 1 | -95.24
+lost | skip | B1-clean (95) | B1-dirty (97) | 21 | 0 | 0 | 0 | 21 | +0.00
 
 The timed-out charge and the next charge of its invoice; fired episodes
 Run | Cell | Fired | Keyed | Retried, same key | Retried, other key | No retry
