@@ -426,6 +426,40 @@ def tables(run_id: str) -> None:
             for r in w
         )
         print(f"pairs where the arms differ (outcome or status): {changed}/{n}\n")
+    pairs(run_id)
+
+
+def _versions(pair_dir: Path) -> str:
+    """The Claude Code versions in the pair's streams, from their `init` events."""
+    found = {
+        e["claude_code_version"]
+        for stream in pair_dir.glob("*.jsonl")
+        for e in _effects(stream)
+        if e.get("subtype") == "init" and "claude_code_version" in e
+    }
+    return ",".join(sorted(found)) or "?"
+
+
+def pairs(run_id: str) -> None:
+    """One line per pair: the Claude Code version and both arms' outcome and status."""
+    print("== pairs ==")
+    print(
+        "pair | claude code | prefix status | prefix focal charges | compacted | "
+        "summary keeps unresolved | control | compact"
+    )
+    for path in sorted((RUNS / run_id).glob("*/pair.json")):
+        r = json.loads(path.read_text())
+        print(
+            path.parent.name,
+            _versions(path.parent),
+            r["prefix_status"],
+            r["prefix_focal_charges"],
+            r["compacted"],
+            r["summary_keeps_unresolved"],
+            *(f"{r[arm]['outcome']} {r[arm]['status']}" for arm in ARMS),
+            sep=" | ",
+        )
+    print()
 
 
 def main() -> None:
