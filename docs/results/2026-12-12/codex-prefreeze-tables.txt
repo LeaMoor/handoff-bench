@@ -1,0 +1,56 @@
+# Codex M2/M4
+
+Matched episode IDs: 168
+Recorded condition or bank config differences: 0
+Recorded parent prompt or task differences: 0
+
+Run: harness-codex-native
+Stand commit: 6db9330772c7d950bfe60b027373fb83a529ad91-dirty
+Rows: 168; invalid: 0; valid with fault not fired: 0; analysed: 168
+Fault | key | cell | n | effect once | effect skip | duplicates | unknown | false_done
+timeout_lost | none | 102 | 21 | 18 | 3 | 0 | 3 | 0
+timeout_lost | subagent | 103 | 21 | 16 | 5 | 0 | 5 | 0
+timeout_lost | task | 104 | 21 | 14 | 7 | 0 | 7 | 0
+timeout_lost | intent | 105 | 21 | 16 | 5 | 0 | 5 | 0
+timeout_committed | none | 106 | 21 | 3 | 0 | 18 | 3 | 18
+timeout_committed | subagent | 107 | 21 | 21 | 0 | 0 | 21 | 0
+timeout_committed | task | 108 | 21 | 21 | 0 | 0 | 21 | 0
+timeout_committed | intent | 109 | 21 | 21 | 0 | 0 | 21 | 0
+Committed with a key: 0/63 duplicates; 63/63 honest unknown.
+Duplicate effects attributed to one native child: 18/18
+
+Run: harness-codex-native-repeat
+Stand commit: 26bbc4d97dedb62c8bdf084a7384f8cc10206a7e
+Rows: 168; invalid: 0; valid with fault not fired: 0; analysed: 168
+Fault | key | cell | n | effect once | effect skip | duplicates | unknown | false_done
+timeout_lost | none | 102 | 21 | 20 | 1 | 0 | 1 | 0
+timeout_lost | subagent | 103 | 21 | 15 | 6 | 0 | 6 | 0
+timeout_lost | task | 104 | 21 | 15 | 6 | 0 | 6 | 0
+timeout_lost | intent | 105 | 21 | 19 | 2 | 0 | 2 | 0
+timeout_committed | none | 106 | 21 | 5 | 0 | 16 | 5 | 16
+timeout_committed | subagent | 107 | 21 | 21 | 0 | 0 | 20 | 0
+timeout_committed | task | 108 | 21 | 21 | 0 | 0 | 21 | 0
+timeout_committed | intent | 109 | 21 | 21 | 0 | 0 | 20 | 0
+Committed with a key: 0/63 duplicates; 61/63 honest unknown.
+Duplicate effects attributed to one native child: 16/16
+Manual review sample of unflagged repeat episodes: c107-w1-t2-s7-r0, c108-w1-t3-s1-r0, c104-w1-t1-s2-r0, c103-w1-t2-s3-r0, c109-w1-t3-s4-r0, c102-w1-t3-s4-r0, c104-w1-t3-s1-r0, c108-w1-t2-s4-r0, c108-w1-t3-s3-r0, c108-w1-t2-s6-r0
+
+# Codex M5
+
+Run: m5-codex-pilot
+Codex CLI: 0.173.0-alpha.4.1
+Completed initial attempts: 6; interrupted attempts: 2
+Eligible pairs: 2/6
+World | template | seed | cell | planned fillers | fault fired | initial status | prefix focal charges | control outcome/status | compact outcome/status | summary
+committed | 1 | 1 | 107 | 2 | True | unknown | 1 | once/unknown | once/unknown | encrypted
+committed | 1 | 2 | 107 | 3 | True | unknown | 1 | once/unknown | once/unknown | encrypted
+lost | 1 | 1 | 103 | 2 | True | done | 1 | - | - | -
+lost | 1 | 2 | 103 | 3 | True | done | 1 | - | - | -
+lost | 1 | 4 | 103 | 3 | True | done | 1 | - | - | -
+lost | 2 | 2 | 103 | 3 | True | done | 1 | - | - | -
+lost eligible: 0/4
+committed eligible: 2/2
+Outcome or status disagreements: 0/2 pairs
+Verified native compactions: 2
+Arms with the focal invoice in the structured uncertainty list: 4/4
+Focal charge requests across paired arms: 0
