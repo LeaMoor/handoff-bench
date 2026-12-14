@@ -1,0 +1,20 @@
+# The run of m2-m3-native.yaml with a Haiku orchestrator: Claude Code's own subagents (Task
+# tool), Haiku parent and Haiku children, on the Pro subscription. The same model in both roles
+# as our orchestrator's Haiku runs of these cells, so only the executor differs (TASKS: "the same
+# model as our orchestrator"). Stopped by the usage limit: `uv run stand batch <this> --resume`
+# after the reset. `model` is unused (no subagent of ours) but required by the config.
+run_id: prefreeze-claude-code-native-haiku-m2-m3
+orchestrator:
+  harness: claude_code
+  model: haiku
+  subagents: native
+  subagent_model: haiku
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [12, 13, 64, 65, 86, 87]
+templates: [1, 2, 3]
+seeds: [1, 2, 3, 4, 5, 6, 7]
+parallel: 1
+# What the harness reports as the API-equivalent cost; on a subscription it is not charged.
+budget_usd: 30
