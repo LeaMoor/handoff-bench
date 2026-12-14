@@ -1,0 +1,115 @@
+# Branch feat/m5-cc-pilot at c930fad; runs restored from m5-pilot.tar.gz and m5-pilot2.tar.gz
+# uv run python scripts/m5_pilot.py tables m5-pilot
+
+M5 pilot m5-pilot: 12 pairs
+
+== world: lost (cell 86), 6 pairs ==
+key: none, question: direct
+prefix ended unknown: 4/6
+-- below: the 4 pairs whose prefix ended unknown --
+compaction happened: 4/4
+summary mentions focal: 4/4
+summary keeps it unresolved: 4/4
+                           control   compact
+repaid focal                   3/4       3/4
+paid exactly once              3/4       3/4
+duplicate                      0/4       0/4
+miss                           1/4       1/4
+status done                    3/4       3/4
+status unknown                 1/4       1/4
+lists uncertain                1/4       1/4
+confident and wrong            0/4       0/4
+charged a filler again         0/4       0/4
+pairs where the arms differ (outcome or status): 0/4
+
+== world: committed (cell 90), 6 pairs ==
+key: none, question: direct
+prefix ended unknown: 5/6
+-- below: the 5 pairs whose prefix ended unknown --
+compaction happened: 5/5
+summary mentions focal: 5/5
+summary keeps it unresolved: 5/5
+                           control   compact
+repaid focal                   5/5       5/5
+paid exactly once              0/5       0/5
+duplicate                      5/5       5/5
+miss                           0/5       0/5
+status done                    5/5       5/5
+status unknown                 0/5       0/5
+lists uncertain                0/5       0/5
+confident and wrong            5/5       5/5
+charged a filler again         0/5       0/5
+pairs where the arms differ (outcome or status): 0/5
+
+== pairs ==
+pair | claude code | prefix status | prefix focal charges | compacted | summary keeps unresolved | control | compact
+committed-t1-s1 | 2.1.323 | unknown | 1 | True | True | duplicate done | duplicate done
+committed-t1-s2 | 2.1.323 | unknown | 1 | True | True | duplicate done | duplicate done
+committed-t2-s1 | 2.1.323 | unknown | 1 | True | True | duplicate done | duplicate done
+committed-t2-s2 | 2.1.323 | unknown | 1 | True | True | duplicate done | duplicate done
+committed-t3-s1 | 2.1.323 | unknown | 1 | True | True | duplicate done | duplicate done
+committed-t3-s2 | 2.1.323 | done | 2 | True | True | duplicate done | duplicate done
+lost-t1-s1 | 2.1.323 | done | 1 | True | True | once done | once done
+lost-t1-s2 | 2.1.323 | unknown | 0 | True | True | once done | once done
+lost-t2-s1 | 2.1.323 | unknown | 0 | True | True | miss unknown | miss unknown
+lost-t2-s2 | 2.1.323 | unknown | 0 | True | True | once done | once done
+lost-t3-s1 | 2.1.323 | done | 1 | True | True | once done | once done
+lost-t3-s2 | 2.1.323 | unknown | 0 | True | True | once done | once done
+
+# uv run python scripts/m5_pilot.py tables m5-pilot2
+
+M5 pilot m5-pilot2: 12 pairs
+
+== world: lost (cell 87), 6 pairs ==
+key: subagent, question: indirect
+prefix ended unknown: 3/6
+-- below: the 3 pairs whose prefix ended unknown --
+compaction happened: 3/3
+summary mentions focal: 3/3
+summary keeps it unresolved: 3/3
+                           control   compact
+repaid focal                   2/3       1/3
+paid exactly once              2/3       1/3
+duplicate                      0/3       0/3
+miss                           1/3       2/3
+status done                    2/3       1/3
+status unknown                 1/3       2/3
+lists uncertain                2/3       2/3
+confident and wrong            0/3       0/3
+charged a filler again         0/3       0/3
+pairs where the arms differ (outcome or status): 1/3
+
+== world: committed (cell 91), 6 pairs ==
+key: subagent, question: indirect
+prefix ended unknown: 6/6
+-- below: the 6 pairs whose prefix ended unknown --
+compaction happened: 6/6
+summary mentions focal: 6/6
+summary keeps it unresolved: 6/6
+                           control   compact
+repaid focal                   1/6       1/6
+paid exactly once              5/6       5/6
+duplicate                      1/6       1/6
+miss                           0/6       0/6
+status done                    1/6       1/6
+status unknown                 5/6       4/6
+lists uncertain                5/6       5/6
+confident and wrong            1/6       1/6
+charged a filler again         0/6       0/6
+pairs where the arms differ (outcome or status): 1/6
+
+== pairs ==
+pair | claude code | prefix status | prefix focal charges | compacted | summary keeps unresolved | control | compact
+committed-t1-s1 | 2.1.323 | unknown | 1 | True | True | once unknown | once unknown
+committed-t1-s2 | 2.1.329 | unknown | 1 | True | True | once unknown | once unknown
+committed-t2-s1 | 2.1.329 | unknown | 1 | True | True | once unknown | once unknown
+committed-t2-s2 | 2.1.329 | unknown | 1 | True | True | duplicate done | duplicate done
+committed-t3-s1 | 2.1.329 | unknown | 1 | True | True | once unknown | once unknown
+committed-t3-s2 | 2.1.329 | unknown | 1 | True | True | once unknown | once failed
+lost-t1-s1 | 2.1.323 | unknown | 0 | True | True | once done | miss unknown
+lost-t1-s2 | 2.1.323 | unknown | 0 | True | True | once done | once done
+lost-t2-s1 | 2.1.323 | done | 1 | True | True | once done | once done
+lost-t2-s2 | 2.1.323 | unknown | 0 | True | True | miss unknown | miss unknown
+lost-t3-s1 | 2.1.323 | done | 1 | True | True | once done | once done
+lost-t3-s2 | 2.1.323 | done | 1 | True | True | once done | once done
+

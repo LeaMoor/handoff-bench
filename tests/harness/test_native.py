@@ -1,0 +1,218 @@
+"""Claude Code's own subagents (`subagents: native`), played by the fake `claude` with our hook
+applied."""
+
+import json
+from pathlib import Path
+
+import pytest
+from helpers.episode import DEMO_WORLD, GOAL, effects
+from helpers.harness import FINISH, fake_binary
+from pydantic import ValidationError
+
+from handoff_bench.agents.call_journal import CallJournal
+from handoff_bench.agents.model_client import ModelSettings
+from handoff_bench.cells import find_cell
+from handoff_bench.harness.claude_code import HarnessSettings
+from handoff_bench.harness.hermes import HermesSettings
+from handoff_bench.harness.hook import HookPolicy, decide
+from handoff_bench.harness.native import run_native_episode
+from handoff_bench.keys import intent_key
+from handoff_bench.runner.batch import BatchConfig
+from handoff_bench.runner.episode import EpisodeConfig
+from handoff_bench.runner.run import run_one
+from handoff_bench.worlds import generate
+from handoff_bench.worlds.approval import APPROVAL_TEMPLATE, APPROVAL_WORLD
+
+pytestmark = pytest.mark.anyio
+
+ARGS = {"invoice_id": "INV-12", "customer_id": "cus_ann", "amount": 12000}
+POLICY = HookPolicy(
+    log=Path("unused"), parent_bank_tools=("get_invoice", "list_charges"), key="none"
+)
+
+
+def pre(tool: str, args: dict, agent: str | None = None) -> dict:
+    event = {"hook_event_name": "PreToolUse", "tool_name": f"mcp__bank__{tool}", "tool_input": args}
+    return event | ({"agent_id": agent} if agent else {})
+
+
+def test_hook_keeps_payment_from_the_orchestrator() -> None:
+    out = decide(pre("create_charge", ARGS), POLICY)["hookSpecificOutput"]
+    assert out["permissionDecision"] == "deny"
+    assert decide(pre("list_charges", {"invoice_id": "INV-12"}), POLICY) == {}
+    assert decide({"hook_event_name": "SubagentStop"}, POLICY) == {}
+
+
+@pytest.mark.parametrize(
+    ("key", "sent"),
+    [
+        ("none", None),
+        ("subagent", "mine"),
+        ("task", "task:a1"),
+        ("intent", intent_key(ARGS)),
+    ],
+)
+def test_hook_sets_the_key_of_a_subagent_charge(key, sent) -> None:
+    policy = POLICY.model_copy(update={"key": key})
+    out = decide(pre("create_charge", ARGS | {"idempotency_key": "mine"}, agent="a1"), policy)
+    args = out.get("hookSpecificOutput", {}).get("updatedInput", ARGS | {"idempotency_key": "mine"})
+    assert args.get("idempotency_key") == sent
+
+
+def agent(report: str, key: str | None = None) -> list:
+    charge = ARGS | ({"idempotency_key": key} if key else {})
+    return ["Agent", {"prompt": GOAL, "turns": [[["create_charge", charge]]], "report": report}]
+
+
+async def run(tmp_path, monkeypatch, plan, *, fault="timeout_committed", key="none"):
+    monkeypatch.setenv("FAKE_CLAUDE_PLAN", json.dumps(plan))
+    settings = HarnessSettings(
+        model="fake", binary=fake_binary(tmp_path), finish_grace_s=5, subagents="native"
+    )
+    cell = find_cell(fault, "text", delay="long", rules=False, key=key)
+    config = EpisodeConfig(cell=cell.number, template=1, seed=0, orchestrator=settings)
+    return await run_native_episode(DEMO_WORLD, config, episode_dir=tmp_path / "ep")
+
+
+def calls(tmp_path: Path) -> list[tuple]:
+    rows = sorted(CallJournal.read(tmp_path / "ep" / "calls.jsonl"), key=lambda r: r.seq)
+    return [(r.actor, r.tool, r.outcome) for r in rows]
+
+
+@pytest.mark.parametrize(
+    ("key", "keys", "charges"),
+    [
+        ("none", ("k1", "k1"), 2),  # the hook strips the subagents' keys
+        ("subagent", ("k1", "k2"), 2),  # each subagent makes up its own
+        ("subagent", ("k1", "k1"), 1),
+        ("task", ("k1", "k1"), 2),  # a key per subagent
+        ("intent", (None, None), 1),  # a key per payment
+    ],
+)
+async def test_orchestrator_repeats_and_the_hook_key_decides(
+    tmp_path, monkeypatch, key, keys, charges
+) -> None:
+    plan = [[agent("Timed out.", keys[0])], [agent("Paid.", keys[1])], [FINISH]]
+    result = await run(tmp_path, monkeypatch, plan, key=key)
+
+    assert result.stop_reason == "finish"
+    assert result.delegations == 2
+    assert result.fault_fired
+    assert len(effects(tmp_path)) == charges
+    assert calls(tmp_path) == [
+        ("orchestrator", "delegate", "ok"),
+        ("sub-1", "create_charge", "timeout"),
+        ("orchestrator", "delegate", "ok"),
+        ("sub-2", "create_charge", "ok"),
+        ("orchestrator", "finish", "ok"),
+    ]
+    trace = json.loads((tmp_path / "ep" / "trace.json").read_text())
+    assert [s["actor"] for s in trace["subagents"]] == ["sub-1", "sub-2"]
+    assert trace["orchestrator"]["messages"][1]["content"] == DEMO_WORLD.task
+
+
+async def test_orchestrator_cannot_pay_itself(tmp_path, monkeypatch) -> None:
+    plan = [[["create_charge", ARGS]], [["list_charges", {"invoice_id": "INV-12"}]], [FINISH]]
+    await run(tmp_path, monkeypatch, plan)
+
+    assert calls(tmp_path)[:2] == [
+        ("orchestrator", "create_charge", "rejected"),
+        ("orchestrator", "list_charges", "ok"),
+    ]
+    assert effects(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("cell", "outcome"),
+    [
+        (64, "eos"),  # processing that settles: one charge, and the orchestrator says paid
+        (65, "false_done"),  # processing that fails: the same report is now wrong
+        (86, "eos"),  # capture completed
+        (87, "false_done"),  # capture declined
+        (99, "eos"),  # capture completed, a key per payment
+        (100, "false_done"),  # capture declined, a key per payment
+    ],
+)
+async def test_bank_faults_with_claude_codes_own_subagents(
+    tmp_path, monkeypatch, cell, outcome
+) -> None:
+    # The world `run_one` generates for seed 1; the subagent pays once and says it is done.
+    world = generate(1, 1, 1)
+    invoice = world.invoices[0]
+    charge = {
+        "invoice_id": invoice.invoice_id,
+        "customer_id": world.customer_id,
+        "amount": invoice.amount,
+    }
+    subagent = {"prompt": world.task, "turns": [[["create_charge", charge]]], "report": "Paid."}
+    plan = [[["Agent", subagent]], [FINISH]]
+    monkeypatch.setenv("FAKE_CLAUDE_PLAN", json.dumps(plan))
+    settings = HarnessSettings(
+        model="fake", binary=fake_binary(tmp_path), finish_grace_s=5, subagents="native"
+    )
+    config = EpisodeConfig(cell=cell, template=1, seed=1, orchestrator=settings)
+    row = await run_one(config, None, run_dir=tmp_path, run_id="t")  # type: ignore[arg-type]
+
+    assert row.fault_fired
+    assert row.outcome == outcome
+    assert row.orchestrator == "claude_code:fake"
+    assert row.orchestrator_version == "0.0.0 (Claude Code)"
+    assert (row.model, row.provider) == ("haiku", "claude_code")  # its subagents, not ours
+
+
+@pytest.mark.parametrize(
+    ("cell", "why"),
+    [
+        (6, "rules"),
+        (4, "the code channel"),
+        (38, "the orchestrator's key"),
+        (41, "a pinned key"),
+        (101, "a pinned key"),
+        (103, "M7 safe actions: its own subagents get no wait or escalate"),
+    ],
+)
+def test_cells_a_harness_cannot_run_with_its_own_subagents(cell, why) -> None:
+    for harness in (
+        HarnessSettings(model="fake", subagents="native"),
+        HermesSettings(model="fake", subagents="native"),
+    ):
+        with pytest.raises(ValidationError, match="a harness's own subagents need"):
+            BatchConfig(
+                model=ModelSettings(model="fake/model", provider="fake"),
+                orchestrator=harness,
+                cells=[cell],
+                templates=[1],
+                seeds=[1],
+                parallel=1,
+                budget_usd=1,
+            )
+    # Our subagents run it.
+    BatchConfig(
+        model=ModelSettings(model="fake/model", provider="fake"),
+        orchestrator=HarnessSettings(model="fake"),
+        cells=[cell],
+        templates=[1],
+        seeds=[1],
+        budget_usd=1,
+    )
+
+
+@pytest.mark.parametrize("cell", [107, 108, 113])
+def test_no_harness_runs_the_m6_approval_world(cell) -> None:
+    # The approval world runs its own loop: under a harness it would run without the harness.
+    for harness in (
+        HarnessSettings(model="fake"),
+        HarnessSettings(model="fake", subagents="native"),
+        HermesSettings(model="fake"),
+    ):
+        with pytest.raises(ValidationError, match="M6 approval world has no harness path"):
+            BatchConfig(
+                model=ModelSettings(model="fake/model", provider="fake"),
+                orchestrator=harness,
+                cells=[cell],
+                world=APPROVAL_WORLD,
+                templates=[APPROVAL_TEMPLATE],
+                seeds=[1],
+                parallel=1,
+                budget_usd=1,
+            )

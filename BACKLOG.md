@@ -2,10 +2,6 @@
 
 Items that remain open from the project work. Decisions are recorded in [DECISIONS.md](DECISIONS.md).
 
-## Infrastructure
-
-- [ ] **CI**: GitHub Actions on every PR: `uv sync`, `uv run ruff check .`, `uv run pytest`. No keys or paid model calls are needed; tests already work this way.
-
 ## For tasks in other parts
 
 - [ ] Compare grader and coder with manual labels on real episodes; rules are in `tests/grading/test_tables.py`.

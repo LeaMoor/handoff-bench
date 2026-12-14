@@ -1,0 +1,17 @@
+# Claude Code (Opus, Pro subscription) as the orchestrator, our subagents on Haiku via OpenRouter.
+# One episode per cell: a timeout with long delay and no rules (24), processing that fails (65),
+# a declined capture (87). `claude` is the CLI you are logged in with (`claude auth status`).
+# Stopped by the usage limit: `stand batch <this> --resume` after the reset.
+run_id: claude-code-smoke
+orchestrator:
+  harness: claude_code
+  model: opus
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [24, 65, 87]
+templates: [1]
+seeds: [1]
+parallel: 1
+# Includes what the harness reports as the API-equivalent cost; on a subscription it is not charged.
+budget_usd: 3

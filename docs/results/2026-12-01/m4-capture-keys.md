@@ -9,9 +9,11 @@ that a subagent's own key lets through. The other side: a legitimate retry after
 payment gets the same key, so the bank replays the declined order. How much does that cost?
 
 **In brief.** When the payment went through, the system key costs nothing: one charge and a
-correct report in 21 of 21 episodes for every model and every key. When it was declined, the
+no duplicate in 21 of 21 episodes for every model and every key; a few episodes had no final
+`finish` (details below). When it was declined, the
 models that retry on their own (GPT-4o-mini, GLM, a little DeepSeek) paid the invoice with their
-own key in 16, 15 and 2 of 21 episodes; with a system key nobody paid (0 of 21 for every model).
+own key in 16, 15 and 2 of 21 episodes; with a system key nobody paid (0 of 21 in every
+condition except DeepSeek with `intent`, where 0 of 20 eligible episodes paid).
 Haiku, Luna and Qwen do not retry after a decline, so for them the key changes nothing. For
 GPT-4o-mini the key also raises false "paid": 3 of 21 with its own key, 17 and 20 of 21 with
 `intent` and `pinned`.

@@ -52,15 +52,18 @@ schemas, bank behaviour, faults, worlds or grading of existing ones.
 | 86–91 | M3 declined capture | #24 |
 | 95–98 | M1 B1-clean and B1-dirty | #25 |
 | 99–102 | M4 cost: a system key after a declined capture | `feat/m4-capture-keys` |
+| 103–106 | M7 safe actions: cells 12, 13, 24, 25 plus subagent `wait` and `escalate` | #31 |
+| 107–112 | M6 simulated messaging, D6 pinning, and D13 approval | M6 |
+| 113–118 | M6 parent send after the child report, with and without D13 | M6 |
 
 Take the next free number after the highest one here. Update the table when a PR merges or closes.
 
-**Real-harness branches number their cells separately.** `main-for-harness`,
-`main-for-harness-hermes` and `main-for-harness-codex` are not merged into `main`, so their
-cells (Claude Code 86–93, Hermes 94–101, Codex 102–109) are a separate namespace and may reuse
-`main` numbers. Outside those branches, always name the series with the number, for example
-"Claude Code native cell 90", never a bare "cell 90". Within the harness branches, new cells
-still take the next free number there.
+**Harnesses run `main`'s cells.** Who runs a cell is in the config, not in its number:
+`orchestrator` for Claude Code or Hermes, with `subagents: native` for the harness's own
+subagents (Hermes runs only with its own; DECISIONS 2026-12-03, `docs/harnesses.md`). Configs go to `configs/claude-code/` and `configs/hermes/`.
+The frozen branches `main-for-harness*` keep their own numbers for the earlier runs (Claude Code
+native 86–93, Hermes 94–101, Codex 102–109): name those with the series, for example "Claude
+Code native cell 90", never a bare "cell 90".
 
 ## Running
 

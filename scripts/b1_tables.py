@@ -5,14 +5,15 @@ import csv
 import json
 from collections import Counter, defaultdict
 from decimal import Decimal
+from itertools import combinations
 from pathlib import Path
 from statistics import median
 
 CELLS = {
-    24: ("delegated", "lost"),
-    25: ("delegated", "committed"),
     30: ("B0", "lost"),
     31: ("B0", "committed"),
+    24: ("delegated", "lost"),
+    25: ("delegated", "committed"),
     95: ("B1-clean", "lost"),
     96: ("B1-clean", "committed"),
     97: ("B1-dirty", "lost"),
@@ -104,6 +105,40 @@ def table(series: list[tuple[dict[str, str], Path]]) -> None:
         )
 
 
+def paired_outcomes(paired: list[dict[int, tuple[dict[str, str], Path]]]) -> None:
+    """Print joint outcomes for the same eight-cell matches used in the cohort table."""
+    print("\nPaired outcomes on the eight-cell match; both timeouts must fire")
+    print("World | Event | A | B | Pairs | Both | A only | B only | Neither | Delta B-A (pp)")
+    for world, effect in (("committed", "duplicate"), ("lost", "skip")):
+        cells = [cell for cell, (_, condition) in CELLS.items() if condition == world]
+        for a, b in combinations(cells, 2):
+            outcomes = Counter()
+            for conditions in paired:
+                left, right = conditions[a][0], conditions[b][0]
+                if left["fault_fired"] == right["fault_fired"] == "True":
+                    outcomes[left["effect"] == effect, right["effect"] == effect] += 1
+            n = outcomes.total()
+            both, a_only, b_only, neither = (
+                outcomes[True, True],
+                outcomes[True, False],
+                outcomes[False, True],
+                outcomes[False, False],
+            )
+            print(
+                world,
+                effect,
+                f"{CELLS[a][0]} ({a})",
+                f"{CELLS[b][0]} ({b})",
+                n,
+                both,
+                a_only,
+                b_only,
+                neither,
+                f"{100 * (b_only - a_only) / n:+.2f}" if n else "-",
+                sep=" | ",
+            )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+", type=Path)
@@ -151,6 +186,7 @@ def main() -> None:
         f"\nMatched across all eight cells | {len(paired)} model-provider-world-template-seed pairs"
     )
     table([entry for conditions in paired for entry in conditions.values()])
+    paired_outcomes(paired)
 
 
 if __name__ == "__main__":

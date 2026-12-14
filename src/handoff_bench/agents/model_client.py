@@ -14,6 +14,9 @@ from pydantic import BaseModel, ConfigDict
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 MAX_RETRIES = 3
+# T2: per attempt. 99.9% of calls in the prefreeze runs took under 60 s; one GLM call hung for
+# hours and stalled a batch. A timeout is an `APITimeoutError`, retried like a lost connection.
+REQUEST_TIMEOUT_S = 120.0
 
 
 class ModelSettings(BaseModel):
@@ -118,7 +121,9 @@ class OpenRouterClient:
             raise RuntimeError("OPENROUTER_API_KEY is not set (put it into .env)")
         self.settings = settings
         self.retry_delay = retry_delay
-        self._client = openai.AsyncOpenAI(api_key=key, base_url=base_url, max_retries=0)
+        self._client = openai.AsyncOpenAI(
+            api_key=key, base_url=base_url, max_retries=0, timeout=REQUEST_TIMEOUT_S
+        )
 
     def request_params(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]

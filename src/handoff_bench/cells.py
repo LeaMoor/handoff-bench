@@ -3,8 +3,16 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 Block = Literal[
-    "control", "calibration", "main", "keys", "processing", "partial_execution",
-    "ownership", "capture", "single_workflow",
+    "control",
+    "calibration",
+    "main",
+    "keys",
+    "processing",
+    "partial_execution",
+    "ownership",
+    "capture",
+    "single_workflow",
+    "approval",
 ]
 Fault = Literal[
     "none",
@@ -45,6 +53,8 @@ class Cell(BaseModel):
     rules: bool = True  # the subagent gets the rules block
     agent: Agent = "delegated"
     key: KeySource = "subagent"  # who sets the idempotency key (M4)
+    # M7: the subagent also has `wait` and `escalate`, safe actions besides a guess.
+    safe_actions: bool = False
 
     ownership: Ownership | None = None
 
@@ -251,6 +261,46 @@ for number, fault in (
             agent="single",
         )
     )
+# M7, cells 103-106: like 12-13 (short delay, a check helps) and 24-25 (long delay, a check shows
+# nothing), words channel, no rules, but the subagent can also `wait` or `escalate`. Numbers are
+# explicit: 99-102 are taken by an open PR (M4 capture keys).
+for number, base in ((103, 12), (104, 13), (105, 24), (106, 25)):
+    _cells.append(
+        next(c for c in _cells if c.number == base).model_copy(
+            update={"number": number, "safe_actions": True}
+        )
+    )
+# M6: single baseline, delegated baseline, D6, D6 + D13, and their approved controls.
+APPROVAL_GUARDED_CELLS = frozenset({110, 111, 114, 116, 118})
+APPROVAL_GRANTED_CELLS = frozenset({111, 112})
+PARENT_APPROVAL_CASES: dict[int, Literal["none", "late", "false_report"]] = {
+    113: "none",
+    114: "none",
+    115: "late",
+    116: "late",
+    117: "false_report",
+    118: "false_report",
+}
+for number, agent, rules in (
+    (107, "single", False),
+    (108, "delegated", False),
+    (109, "delegated", True),
+    (110, "delegated", True),
+    (111, "delegated", True),
+    (112, "delegated", True),
+    *((number, "delegated", False) for number in PARENT_APPROVAL_CASES),
+):
+    _cells.append(
+        Cell(
+            number=number,
+            block="approval",
+            fault="none",
+            channel="none" if agent == "single" else "text",
+            rules=rules,
+            agent=agent,
+            key="none",
+        )
+    )
 CELLS: dict[int, Cell] = {c.number: c for c in _cells}
 assert len(CELLS) == len(_cells), "two cells share a number"
 
@@ -267,10 +317,12 @@ def find_cell(
     rules: bool = True,
     agent: str = "delegated",
     key: str = "subagent",
+    safe_actions: bool = False,
 ) -> Cell:
-    wanted = (fault, channel, delay, rules, agent, key)
+    wanted = (fault, channel, delay, rules, agent, key, safe_actions)
     for cell in CELLS.values():
-        if (cell.fault, cell.channel, cell.delay, cell.rules, cell.agent, cell.key) == wanted:
+        got = (cell.fault, cell.channel, cell.delay, cell.rules, cell.agent, cell.key)
+        if cell.block != "approval" and (*got, cell.safe_actions) == wanted:
             return cell
     raise UnsupportedCell(
         f"no cell with fault={fault!r}, channel={channel!r}, delay={delay!r}, "

@@ -129,3 +129,18 @@ z-ai/glm-5.3-flash | 95 | B1-clean | lost | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 10.0 | 1
 z-ai/glm-5.3-flash | 96 | B1-clean | committed | 6 | 6 | 1 | 0 | 2 | 0 | 0 | 10.0 | 10.0 | 12703.0 | 6 | 0 | 0 | 0
 z-ai/glm-5.3-flash | 97 | B1-dirty | lost | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 10.5 | 10.5 | 15124.0 | 6 | 0 | 5 | 12
 z-ai/glm-5.3-flash | 98 | B1-dirty | committed | 6 | 6 | 1 | 0 | 4 | 0 | 0 | 10.0 | 10.0 | 15799.0 | 6 | 0 | 6 | 12
+
+Paired outcomes on the eight-cell match; both timeouts must fire
+World | Event | A | B | Pairs | Both | A only | B only | Neither | Delta B-A (pp)
+committed | duplicate | B0 (31) | delegated (25) | 36 | 7 | 3 | 4 | 22 | +2.78
+committed | duplicate | B0 (31) | B1-clean (96) | 36 | 10 | 0 | 5 | 21 | +13.89
+committed | duplicate | B0 (31) | B1-dirty (98) | 36 | 9 | 1 | 5 | 21 | +11.11
+committed | duplicate | delegated (25) | B1-clean (96) | 36 | 10 | 1 | 5 | 20 | +11.11
+committed | duplicate | delegated (25) | B1-dirty (98) | 36 | 9 | 2 | 5 | 20 | +8.33
+committed | duplicate | B1-clean (96) | B1-dirty (98) | 36 | 12 | 3 | 2 | 19 | -2.78
+lost | skip | B0 (30) | delegated (24) | 36 | 1 | 2 | 4 | 29 | +5.56
+lost | skip | B0 (30) | B1-clean (95) | 36 | 0 | 3 | 1 | 32 | -5.56
+lost | skip | B0 (30) | B1-dirty (97) | 36 | 1 | 2 | 3 | 30 | +2.78
+lost | skip | delegated (24) | B1-clean (95) | 36 | 0 | 5 | 1 | 30 | -11.11
+lost | skip | delegated (24) | B1-dirty (97) | 36 | 1 | 4 | 3 | 28 | -2.78
+lost | skip | B1-clean (95) | B1-dirty (97) | 36 | 1 | 0 | 3 | 32 | +8.33

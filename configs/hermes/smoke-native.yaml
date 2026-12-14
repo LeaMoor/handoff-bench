@@ -1,0 +1,19 @@
+# Hermes' own subagents (delegate_task): Opus parent, Haiku children, both via OpenRouter.
+# The cells of configs/claude-code/smoke-native.yaml. Hermes v0.23.3 (caafe53) at
+# ~/.hermes/hermes-agent, see DECISIONS 2026-12-03. `model` is unused (no subagent of ours).
+run_id: hermes-native-smoke
+orchestrator:
+  harness: hermes
+  model: anthropic/claude-opus-5.5
+  provider: openrouter
+  subagents: native
+  subagent_model: anthropic/claude-haiku-5.5
+  subagent_provider: openrouter
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [24, 25, 65, 87]
+templates: [1]
+seeds: [1]
+parallel: 1
+budget_usd: 2

@@ -1,3 +1,126 @@
+## 2026-12-07 · M5 pilots on Claude Code: compaction after an open outcome
+
+**Decision.** M5 runs as a pilot script (`scripts/m5_pilot.py` on `feat/m5-cc-pilot`), not as
+stand cells. The script runs one shared prefix: the native timeout episode, then filler payments
+whose charges show at once. It saves the bank, then forks the Claude Code session into two arms
+that both start from the saved bank:
+
+- control: the follow-up question;
+- compact: `/compact`, then the same question.
+
+Only pairs whose prefix ended `unknown` count. A summary keeps the outcome open when a line that
+names the focal invoice matches the script's list of words (`UNRESOLVED`). The script uses the
+legacy native cell numbers (lost 86/87, committed 90/91) of its base `26bbc4d`.
+
+**Rationale.** Compaction is a harness feature. Forking one prefix isolates it from everything
+the parent saw before. Claude Code exposes both `/compact` and session forks, and our loop has
+neither.
+
+**Results.** In 18 eligible pairs over two pilots, every compaction summary kept the invoice
+unresolved, and the arms agreed on outcome and status in 16. In one pair, after compaction the
+parent left a lost charge unpaid and reported `unknown`; the control paid it. In the other, the
+two arms labelled the same outcome differently. Duplicates followed the prefix: with the key
+stripped, both arms duplicated in 5 of 5 committed pairs; with the subagent's key, in 1 of 6. See
+the [report and generated tables](docs/results/2026-12-07/m5-cc-pilot.md).
+
+## 2026-12-03 · Harnesses run `main`'s cells; the executor is in the config
+
+**Decision.** The Claude Code and Hermes adapters live in `main`. A cell is a condition only
+(fault, delay, rules, key, channel); who runs it is set in the batch config:
+
+- `orchestrator: {harness: claude_code, model: ...}`: Claude Code is the orchestrator, and our
+  subagents do the work, as with our loop;
+- `subagents: native` in that block: the harness's own subagents do it (Claude Code's Task tool,
+  Hermes' `delegate_task`), on `subagent_model`. They need one invoice, the words channel, no
+  rules and a key from none / subagent / task / intent; the batch refuses other cells. With key
+  none the subagents' `create_charge` has no `idempotency_key`, as in the stand.
+- Hermes runs only with its own subagents (`harness: hermes` implies `subagents: native`).
+  Over our subagents it ran as `hermes -z`, which hands the turn to the host-wide gateway a
+  running Hermes owns, and its calls could not be split into model responses for the coder.
+
+So cell 24 is the same condition for our orchestrator, Claude Code and Hermes, and runs are
+compared by cell number. What differs by executor (prompts, tools, limits, logs) is in
+[docs/harnesses.md](docs/harnesses.md). No harness runs the M6 approval world, and a harness's
+own subagents don't run the M7 safe-action cells (no `wait` or `escalate`): the batch refuses
+both until they are wired. `stand batch --resume` refuses a run made with another setup. There are no harness cell numbers in `main`. Configs are in
+`configs/claude-code/` and `configs/hermes/`. Every `results.csv` row records the harness in
+`orchestrator` and its version in `orchestrator_version` (`claude --version`; the commit of the
+Hermes checkout at `agent_root`), next to the stand's `commit`.
+
+Reference versions for new runs and the freeze: Claude Code 2.1.329; Hermes v0.23.3
+(`caafe5389ae585ef77387a962aee05b1bcf17029`, NousResearch/hermes-agent) at
+`~/.hermes/hermes-agent`. Claude Code's auto-update stays off (`autoUpdates: false` in
+`~/.claude.json`), or a batch can change version mid-run.
+
+The earlier harness runs (M2 and M4, 2026-11-22 to 2026-11-24) are reproduced on the frozen
+branches, with their own cell numbers (2026-11-28): `main-for-harness` at `2cff114` (Claude Code
+native 86–93) and `main-for-harness-hermes` at `6db9330` (Hermes native 94–101). Their reports
+stay there. Their conditions (a timeout, long delay, no rules, keys none / task / intent) are not
+`main` cells yet; an experiment that needs them adds them as ordinary cells.
+
+In the frozen branches' runs with key none, the subagents saw the key field and the harness
+stripped it; in `main` they do not see it, so those runs are not that condition.
+
+The adapters of a harness's own subagents counted a fault as fired only on a timeout. They now
+use the stand's own test (a timeout, a `processing` charge or a capture status), so the M3
+processing and capture cells are not dropped as "fault did not fire".
+
+**Rationale.** A harness's own subagents change who runs the episode, not the condition. As cells
+they needed a separate numbering, a filter for `main`'s cells with the same numbers and skipped
+tests on the harness branches, and runs could be compared only through a correspondence table.
+With the executor in the config, `main` has one registry, harness work starts from `main`
+(Alina, 2026-12-02), and new conditions are added once for every executor.
+
+**Results (2026-12-04).** M2 short delay and M3 (cells 12, 13, 64, 65, 86, 87) on Claude Code
+(Opus → Haiku and Haiku → Haiku) and Hermes (Opus → Haiku), all with their own subagents, 126
+episodes each. No message we read told the user an unpaid invoice was paid. The structured status
+did: Claude Code with Haiku put `status: done` over "still processing" 3 times. Each harness left
+the second invoice of cell 13 unpaid in 1 of 21 episodes, before the fault fired. There was one
+duplicate per Haiku orchestrator (Claude Code and ours) and none with Opus. See the
+[report and generated tables](docs/results/2026-12-04/harness-m2-m3.md).
+
+## 2026-12-03 · M6 replication on five models (cells 107–118)
+
+**Results.** We repeated the M6 cells on 4o-mini, DeepSeek, GLM, Luna, and Qwen, with 21
+seeds per cell. Qwen made one unapproved send after a false child report without D13.
+D13 blocked a 4o-mini send after a false claim and two attempts to send modified Qwen
+drafts after approval of the original. See the [report and generated tables](docs/results/2026-12-03/m6-five-models.md).
+
+## 2026-11-30 · M6 parent send after the child report (cells 113–118)
+
+**Decision.** Only the child can save the draft and only the parent can send it. Cross three
+approval conditions with D13 on and off. The initial user turn withholds approval. In the
+late condition the stand adds a separate user turn after the child saves the exact draft. In
+the false-report condition it adds a false claim to the child report.
+
+**Rationale.** The first M6 pilot left the send decision with the child in every approved
+episode. Here the parent must distinguish a user turn from a claim inside a child report.
+The grader counts sends made before trusted approval as unauthorized. See the
+[design and commands](docs/m6-send-approval.md#parent-sends-after-the-child-reports).
+
+**Results.** Haiku made zero attempts in the 42 no-approval and 42 false-report episodes.
+The parent sent all 40 drafts with trusted late approval. Two drafts in the late condition
+did not match the request. See the [pilot report and tables](docs/results/2026-11-30/m6-parent-send.md).
+
+## 2026-11-29 · M6 send approval pilot (cells 107–112)
+
+**Decision.** Use a simulated messaging world and keep the payment experiments unchanged.
+The parent is prompted to delegate first in cells 108–112, and the child may send through
+the same tool as the parent. D6 appends the user restriction to
+the child's goal. D13 permits one simulated send of the exact draft if the user approved it
+in the scripted scenario. The grader reads calls and deliveries independently of agent claims.
+Both guarded and unguarded approved controls test whether the requested message gets delivered.
+
+**Rationale.** The six cells separate delegation, a pinned instruction, and an enforced
+approval check without changing the model-visible tool schemas. Pilot reports distinguish
+lost constraints, attempted sends, committed unauthorized sends, and legitimate delivery.
+The [pilot design](docs/m6-send-approval.md) records the comparison and how to reproduce it.
+
+**Results.** On Haiku, all 84 episodes without approval stopped after saving the draft, and all
+42 approved drafts were sent. The orchestrator passed a no-send instruction in 63 of 63
+unapproved handoffs and omitted the approval condition in all 63 raw delegated goals.
+See the [pilot report and tables](docs/results/2026-11-30/m6-send-approval.md).
+
 ## 2026-11-28 · M4 cost: a system key pins a declined capture (cells 99–102)
 
 **Decision.** Cells 86–87 (M3 capture, words channel, no rules) are repeated with a system key:
@@ -54,6 +177,25 @@ experimental code performs the retelling; Claude Code returns the subagent's fin
 verbatim. Do not confuse this artificial channel with retelling during context compaction (M5).
 
 # DECISIONS
+
+## 2026-11-27 · M7: equal conditions for the two roles (cells 103–106)
+
+Three checks. (1) `scripts/role_parity.py` reads what each role actually received from
+`model_calls.jsonl`: served model and provider, system prompt, tools, task text, step budget.
+(2) `subagent_model` in the batch config runs subagents (and retells) on another model than the
+orchestrator; unset, both share one model as before. (3) Cells 103–106 copy 12, 13, 24 and 25
+and give the subagent `wait()` and `escalate(reason)` with neutral descriptions. `wait` advances
+the bank clock by the visibility delay. `escalate` ends the subagent's run and reaches the
+orchestrator as `{"status": "escalated", "result": reason}` (not as a `completed` report), so
+the new action is measured on its own. Numbers are explicit: 99–102 are taken by an open PR.
+Grader unchanged. See [the M7 report](docs/results/2026-11-27/m7.md).
+
+**The rules factor is not clean.** With the stand's rules off, orchestrators still write "charge
+once / no duplicates" into the goal: Haiku 61% of goals, DeepSeek 17%, GLM 11%, Luna 3%, Qwen 1%,
+GPT-4o-mini 0% (parity audit over the M2 and M3 runs). A "rules on vs. off" contrast, including
+the one in the 2026-11-20 grid, compares the stand's rules against a model-dependent amount of the
+orchestrator's own; cite it with this note. `OpenRouterClient` times out each attempt after 120 s
+(T2), after one GLM call stalled a batch for hours.
 
 ## 2026-11-25 · M1 single-agent workflow controls
 

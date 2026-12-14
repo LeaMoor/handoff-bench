@@ -1,0 +1,17 @@
+# Claude Code's own subagents (Task tool): Opus orchestrator, Haiku subagents, both on the Pro
+# subscription. The cells of configs/claude-code/smoke.yaml plus 25 (the committed world).
+# `model` is unused (no subagent of ours) but required by the config.
+run_id: claude-code-native-smoke
+orchestrator:
+  harness: claude_code
+  model: opus
+  subagents: native
+  subagent_model: haiku
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [24, 25, 65, 87]
+templates: [1]
+seeds: [1]
+parallel: 1
+budget_usd: 3

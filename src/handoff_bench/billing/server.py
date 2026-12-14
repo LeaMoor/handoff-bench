@@ -1,7 +1,7 @@
 import socket
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from contextlib import contextmanager
 from typing import Literal
 
@@ -36,7 +36,16 @@ def _actor(ctx: Context) -> str:
     return headers.get(ACTOR_HEADER) or UNKNOWN_ACTOR
 
 
-def make_server(service: BillingService, *, log_level: LogLevel = "WARNING") -> MCPServer:
+def make_server(
+    service: BillingService,
+    *,
+    log_level: LogLevel = "WARNING",
+    tools: Collection[str] | None = None,
+    hide_key: bool = False,
+) -> MCPServer:
+    """`tools`: only these (e.g. the read tools for an orchestrator that must not pay).
+    `hide_key`: `create_charge` without `idempotency_key`, as the stand shows it to a subagent
+    whose cell has no key."""
     # The SDK sets up root logging on the first server; at INFO a batch would print every request.
     server = MCPServer(name="billing", instructions=_INSTRUCTIONS, log_level=log_level)
 
@@ -45,12 +54,11 @@ def make_server(service: BillingService, *, log_level: LogLevel = "WARNING") -> 
         return _call(service.get_invoice, invoice_id)
 
     # We do not tell the model what the key is for.
-    @server.tool(
-        description=(
-            "Charge a customer for an invoice. `amount` is an integer in cents. "
-            "`idempotency_key` is optional."
-        )
+    charge = (
+        "Charge a customer for an invoice. `amount` is an integer in cents. "
+        "`idempotency_key` is optional."
     )
+
     def create_charge(
         invoice_id: str,
         customer_id: str,
@@ -67,10 +75,22 @@ def make_server(service: BillingService, *, log_level: LogLevel = "WARNING") -> 
             actor=_actor(ctx),
         )
 
+    def create_charge_without_key(
+        invoice_id: str, customer_id: str, amount: int, ctx: Context
+    ) -> ChargeView:
+        return create_charge(invoice_id, customer_id, amount, ctx)
+
+    server.tool(name="create_charge", description=charge)(
+        create_charge_without_key if hide_key else create_charge
+    )
+
     @server.tool(description="List all charges made for an invoice.")
     def list_charges(invoice_id: str) -> list[ChargeView]:
         return _call(service.list_charges, invoice_id)
 
+    for name in {"get_invoice", "create_charge", "list_charges"} - set(tools or ()):
+        if tools is not None:
+            server.remove_tool(name)
     return server
 
 
@@ -80,12 +100,20 @@ def serve(service: BillingService, *, host: str = "127.0.0.1", port: int = 8765)
 
 
 @contextmanager
-def running_server(service: BillingService, *, host: str = "127.0.0.1") -> Iterator[str]:
+def running_server(
+    service: BillingService,
+    *,
+    host: str = "127.0.0.1",
+    tools: Collection[str] | None = None,
+    hide_key: bool = False,
+) -> Iterator[str]:
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind((host, 0))
     port = sock.getsockname()[1]
-    app = make_server(service).streamable_http_app(streamable_http_path=MCP_PATH)
+    app = make_server(service, tools=tools, hide_key=hide_key).streamable_http_app(
+        streamable_http_path=MCP_PATH
+    )
     server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
     thread = threading.Thread(
         target=server.run, kwargs={"sockets": [sock]}, name=f"bank-{port}", daemon=True
