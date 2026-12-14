@@ -50,6 +50,12 @@ This repeat covers the native channel with long delay and the four listed key se
 short-delay comparison and the M4 cost of blocking a legitimate retry after a decline are
 separate experiments.
 
+Historical Codex cells and current `main` harness cells use different registries and runtime
+implementations. In the historical Codex K0 setup, the tool schema exposed the key field and
+`KeyHook` removed any supplied key before the bank call. In current `main` native harnesses,
+K0 hides the field. Check the full condition, prompts and tool schemas before comparing across
+harnesses; a matching key label alone does not establish equivalence.
+
 ## M5 · Paired compaction pilot
 
 The pilot used the native subagent key and an indirect follow-up asking the parent to check
@@ -93,6 +99,11 @@ The repeat stores the exact batch config and CLI version in `run-config.yaml` an
 `run-metadata.json`. The runner and native cell registry live in the separate Codex worktree.
 The M5 archive includes the current runner at `m5-codex-pilot/source/m5_codex.py`. Its SHA-256
 is `1f7f25e77a840959052e7c6019ff22312960d1d6a3e8a85995591c9d1d9ba9df`.
+The first eligible pair, `committed-t1-s1`, used the [earlier runner](https://drive.google.com/file/d/1f8vjMjMpKHMD4IxP9VexQf1VKuAITiMp/view),
+recovered from the recorded patch history. Its SHA-256 matches the pair config:
+`cf97d02f30386d7107ec7b2f48105f12cee9e99646fdec373f18ae132db7e3b1`. The other eligible pair
+used the current runner included in the archive. The earlier runner misidentified retained
+developer messages as summary text; use the corrected diagnostic recorded above.
 
 All three run archives were uploaded to the [team Drive](../../raw-logs.md) on 2026-12-14.
 `rclone check` reported three matching files and zero differences. The archives include the
