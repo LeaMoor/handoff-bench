@@ -8,7 +8,7 @@ and is excluded (20 episodes in that cell).
 that a subagent's own key lets through. The other side: a legitimate retry after a *declined*
 payment gets the same key, so the bank replays the declined order. How much does that cost?
 
-**In brief.** When the payment went through, the system key costs nothing: one charge and a
+**In brief.** When the payment went through, the system key costs nothing: one charge and
 no duplicate in 21 of 21 episodes for every model and every key; a few episodes had no final
 `finish` (details below). When it was declined, the
 models that retry on their own (GPT-4o-mini, GLM, a little DeepSeek) paid the invoice with their
