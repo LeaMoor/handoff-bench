@@ -1,3 +1,21 @@
+## 2026-12-12 · Codex prefreeze repeat and compaction pilot
+
+**Decision.** Record the Codex results from its separate harness worktree. The M2/M4 repeat
+keeps Codex native cells 102–109, templates 1–3 and seeds 1–7. M5 uses Codex native cells 103 and
+107 with a subagent key, an indirect follow-up, and up to three filler payments. Both arms fork
+the same history and start from the same saved bank state. The pairing gate requires an
+injected timeout and an unresolved focal invoice.
+
+**Rationale.** The repeat checks whether the same duplicate pattern recurs. The paired pilot
+tests the effect of Codex's own compaction on an already unresolved payment. Bank effects and
+the parent’s report are separate observations. Codex stores the compacted summary encrypted, so
+the pilot uses the behavior of the two arms after the follow-up.
+
+**Results.** With a hidden first charge and no key, 16 of 21 episodes duplicated, compared with
+18 of 21 in the reference run. With a key, 0 of 63 duplicated and 61 of 63 still ended with
+honest uncertainty. The two eligible M5 pairs agreed on both effect and reported status. All
+four lost-charge attempts closed before the fork. See the [Codex prefreeze report](docs/results/2026-12-12/README.md).
+
 ## 2026-12-03 · Harnesses run `main`'s cells; the executor is in the config
 
 **Decision.** The Claude Code and Hermes adapters live in `main`. A cell is a condition only
