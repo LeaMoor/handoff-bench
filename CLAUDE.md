@@ -82,18 +82,20 @@ How to add cells, run batches, build tables and write up results: [AGENTS.md](AG
 ### Upload every run, without being asked
 
 `runs/` is not in git. Raw logs live in the team Google Drive folder `handoff-bench-runs`
-(rclone remote `gdrive:`; one-time setup in [docs/raw-logs.md](docs/raw-logs.md)). A batch is not
-done until it is on Drive:
+(rclone remote `gdrive:`; one-time setup in [docs/raw-logs.md](docs/raw-logs.md)). Always pass
+the shared folder ID explicitly: an existing `gdrive:` may point at a personal Drive root. A batch
+is not done until the archive is uploaded and checked in the shared folder:
 
 1. After a batch whose numbers go into a report, upload it as one archive per run:
 
    ```bash
    tar -czf "${TMPDIR:-/tmp}/<run_id>.tar.gz" -C runs <run_id>
-   rclone copy "${TMPDIR:-/tmp}/<run_id>.tar.gz" gdrive:
-   rclone check "${TMPDIR:-/tmp}/<run_id>.tar.gz" gdrive: --one-way --include "<run_id>.tar.gz"  # 0 differences
+   rclone copy "${TMPDIR:-/tmp}/<run_id>.tar.gz" gdrive: --drive-root-folder-id 1d33p8WVDL3DxKhBYWWvBuVvGcStwSZH2
+   test -f "${TMPDIR:-/tmp}/<run_id>.tar.gz" && rclone check "${TMPDIR:-/tmp}" gdrive: --drive-root-folder-id 1d33p8WVDL3DxKhBYWWvBuVvGcStwSZH2 --one-way --include "<run_id>.tar.gz"  # 0 differences
    ```
 
-2. Broken runs (all episodes invalid, wrong provider, key limit) go to `gdrive:_broken/`.
+2. Broken runs (all episodes invalid, wrong provider, key limit) go to `gdrive:_broken/` with
+   the same `--drive-root-folder-id` flag.
    A run stopped early (budget, stalled provider) is still a valid run: upload it as usual and
    say in the report how many episodes per cell it has.
 3. List every uploaded `run_id` in the report's runs table, and upload before the PR is reviewed.
