@@ -100,6 +100,6 @@ saved interrupted attempts used to account for retries.
 
 | Archive | Verified MD5 |
 |---|---|
-| `harness-codex-native.tar.gz` | `c76048fb866ae22f84a80f8e5f954527` |
-| `harness-codex-native-repeat.tar.gz` | `3b078b9ccc149208c899c47ba206edca` |
-| `m5-codex-pilot.tar.gz` | `48eead2a617f7698b93c2e66d5d1368a` |
+| [harness-codex-native.tar.gz](https://drive.google.com/file/d/1Avy_-ybwlt6L7qpbR_v4XNxTsgYtoP54/view) | `c76048fb866ae22f84a80f8e5f954527` |
+| [harness-codex-native-repeat.tar.gz](https://drive.google.com/file/d/1ROjY39CweBJYIaCeHDhQWyP0SAeL3sSh/view) | `3b078b9ccc149208c899c47ba206edca` |
+| [m5-codex-pilot.tar.gz](https://drive.google.com/file/d/1y4a-kVvG1u7nyAuw7d97GvYKacikyVSt/view) | `48eead2a617f7698b93c2e66d5d1368a` |
