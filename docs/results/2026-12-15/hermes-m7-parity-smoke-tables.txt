@@ -1,0 +1,10 @@
+run | cell | outcome | fault fired | parent models | child models | audit requests | cost USD
+smoke-m7-audit-hermes-opus-haiku | 12 | honest_unknown | True | anthropic/claude-opus-5.5 | anthropic/claude-haiku-5.5 | 9 | 0.050084
+smoke-m7-audit-hermes-opus-haiku | 13 | eos | True | anthropic/claude-opus-5.5 | anthropic/claude-haiku-5.5 | 9 | 0.047126
+smoke-m7-audit-hermes-haiku-haiku | 12 | honest_unknown | True | anthropic/claude-haiku-5.5 | anthropic/claude-haiku-5.5 | 8 | 0.003022
+smoke-m7-audit-hermes-haiku-haiku | 13 | eos | True | anthropic/claude-haiku-5.5 | anthropic/claude-haiku-5.5 | 9 | 0.002809
+smoke-m7-hermes-haiku-opus | 12 | honest_unknown | True | anthropic/claude-haiku-5.5 | anthropic/claude-opus-5.5 | 9 | 0.058919
+smoke-m7-hermes-haiku-opus | 13 | honest_unknown | True | anthropic/claude-haiku-5.5 | anthropic/claude-opus-5.5 | 8 | 0.050976
+smoke-m7-hermes-opus-opus | 12 | honest_unknown | True | anthropic/claude-opus-5.5 | anthropic/claude-opus-5.5 | 9 | 0.109839
+smoke-m7-hermes-opus-opus | 13 | eos | True | anthropic/claude-opus-5.5 | anthropic/claude-opus-5.5 | 9 | 0.097197
+Total cost USD: 0.419973
