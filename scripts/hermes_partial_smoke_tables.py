@@ -13,7 +13,8 @@ def main() -> None:
     with (run / "results.csv").open(newline="", encoding="utf-8") as source:
         rows = list(csv.DictReader(source))
     print(
-        "cell | outcome | fault fired | partial status | duplicated invoices | unpaid invoices | cost USD"
+        "cell | outcome | fault fired | partial status | duplicated invoices | "
+        "unpaid invoices | cost USD"
     )
     for row in sorted(rows, key=lambda x: int(x["cell"])):
         path = run / row["episode_id"] / "partial_execution.json"
