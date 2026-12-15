@@ -155,6 +155,30 @@ def on_post_api_request(
     )
 
 
+def on_pre_api_request(
+    session_id: str | None = None,
+    model: str | None = None,
+    provider: str | None = None,
+    request_messages: list | None = None,
+    system_prompt: Any = None,
+    request: dict | None = None,
+    **_: Any,
+) -> None:
+    """Record model-visible inputs only when a parity audit is explicitly requested."""
+    if os.environ.get("HB_HERMES_PARITY_AUDIT") != "1":
+        return
+    payload = request if isinstance(request, dict) else {}
+    _log(
+        "parity_request",
+        actor=actor_of(session_id),
+        model=model,
+        provider=provider,
+        system_prompt=system_prompt,
+        messages=request_messages,
+        tools=payload.get("tools"),
+    )
+
+
 def call_stand(actor: str, tool: str, args: dict[str, Any]) -> str:
     """The stand's answer, shaped as Hermes shapes an MCP result: `{"result"}` or `{"error"}`."""
     body = json.dumps({"actor": actor, "tool": tool, "args": args}).encode("utf-8")
@@ -199,3 +223,4 @@ def register(ctx: Any) -> None:
     ctx.register_hook("pre_tool_call", on_pre_tool_call)
     ctx.register_hook("post_tool_call", on_post_tool_call)
     ctx.register_hook("post_api_request", on_post_api_request)
+    ctx.register_hook("pre_api_request", on_pre_api_request)

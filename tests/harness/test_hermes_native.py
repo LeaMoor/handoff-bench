@@ -27,6 +27,21 @@ from handoff_bench.runner.episode import EpisodeConfig
 
 pytestmark = pytest.mark.anyio
 
+
+def test_parity_capture_is_opt_in(tmp_path, monkeypatch) -> None:
+    log = tmp_path / "hooks.jsonl"
+    plugin.configure({"log": str(log)})
+    monkeypatch.delenv("HB_HERMES_PARITY_AUDIT", raising=False)
+    args = {"session_id": "parent", "model": "model", "request": {"tools": [{"name": "x"}]}}
+    plugin.on_pre_api_request(**args)
+    assert not log.exists()
+    monkeypatch.setenv("HB_HERMES_PARITY_AUDIT", "1")
+    plugin.on_pre_api_request(**args)
+    row = json.loads(log.read_text())
+    assert row["kind"] == "parity_request"
+    assert row["actor"] == "orchestrator"
+    assert row["tools"] == [{"name": "x"}]
+
 AGENT_ROOT = Path.home() / ".hermes" / "hermes-agent"
 PYTHONS = sorted(glob.glob(str(Path.home() / ".hermes/tools/python-3*/bin/python3")))
 needs_hermes = pytest.mark.skipif(
