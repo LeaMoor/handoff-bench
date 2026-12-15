@@ -1,0 +1,17 @@
+# M3 partial: smoke only, three-invoice template, one seed per cell.
+run_id: smoke-hermes-m3-partial
+orchestrator:
+  harness: hermes
+  model: anthropic/claude-opus-5.5
+  provider: openrouter
+  subagents: native
+  subagent_model: anthropic/claude-haiku-5.5
+  subagent_provider: openrouter
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [77, 78, 79, 80, 81]
+templates: [4]
+seeds: [1]
+parallel: 1
+budget_usd: 1.0

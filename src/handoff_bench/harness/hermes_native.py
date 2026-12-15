@@ -48,6 +48,7 @@ from handoff_bench.agents.tools import InfraError, StopReason, ToolResult
 from handoff_bench.billing import BillingService, EffectJournal
 from handoff_bench.billing.protocol import format_error
 from handoff_bench.billing.server import running_server
+from handoff_bench.faults.partial import PartialExecution
 from handoff_bench.faults.setup import FAULTS, with_delay
 from handoff_bench.harness import cancelled_on_error
 from handoff_bench.harness import hermes_plugin as plugin
@@ -89,11 +90,13 @@ class ActorTools:
         parent_tools: tuple[str, ...],
         child_tools: tuple[str, ...],
         finish_tools: frozenset[str],
+        partial: PartialExecution | None = None,
     ) -> None:
         self.gateway = gateway
         self.parent_tools = (*parent_tools, DELEGATE)
         self.child_tools = child_tools
         self.finish_tools = finish_tools
+        self.partial = partial
         self.finish_args: dict[str, Any] | None = None
         self.finish_tool: str | None = None
         self.stop: StopReason | None = None
@@ -107,6 +110,8 @@ class ActorTools:
         return self.parent_tools if actor == ORCHESTRATOR else self.child_tools
 
     async def call(self, actor: str, tool: str, args: Any) -> ToolResult:
+        if self.partial is not None and self.partial.fired_on == actor:
+            return self._reject(actor, tool, args, "interrupted", "Subagent interrupted.")
         if self.stop is not None:
             return self._reject(
                 actor, tool, args, "episode_over", "The task is finished. Stop now."
@@ -161,6 +166,8 @@ class ActorTools:
 
 def answer(result: ToolResult) -> dict[str, Any]:
     """What the plugin hands Hermes: the data, or the error as the bank's MCP server words it."""
+    if result.outcome == "dropped":
+        return {"is_error": True, "text": "Subagent interrupted.", "interrupt_child": True}
     if result.outcome == "ok":
         return {"is_error": False, "data": result.data}
     return {
@@ -269,6 +276,9 @@ async def run_hermes_native_episode(
         id_seed=config.seed,
     )
     service.add_invoices(world.invoices)
+    partial = fault.injector if isinstance(fault.injector, PartialExecution) else None
+    if partial is not None and config.delay == "long":
+        partial.hide_committed = service.hide_charges
 
     parent_bank = [t for t in agents.orchestrator_tools if t != "finish"]
     bank = sorted({*parent_bank, *agents.subagent_tools})
@@ -281,7 +291,7 @@ async def run_hermes_native_episode(
                 episode_id=config.episode_id,
                 journal=CallJournal(episode_dir / STAND_CALLS),
                 backends=[backend],
-                hooks=[KeyHook(config.key, {})],
+                hooks=[KeyHook(config.key, {}), *([partial] if partial else [])],
             )
             register_finish(gateway)
 
@@ -294,6 +304,7 @@ async def run_hermes_native_episode(
                 parent_tools=tuple(agents.orchestrator_tools),
                 child_tools=tuple(agents.subagent_tools),
                 finish_tools=frozenset({"finish"}),
+                partial=partial,
             )
             async with serving(tools) as stand_url:
                 _prepare_home(home, settings, agents.subagent_max_steps)
@@ -303,6 +314,9 @@ async def run_hermes_native_episode(
                     "orchestrator": ORCHESTRATOR,
                     "delegate_tool": DELEGATE,
                     "call_timeout_s": settings.timeout_s,
+                    "partial_rules": agents.subagent_rules
+                    if config.block == "partial_execution"
+                    else "",
                     "tools": _tool_specs(gateway, bank, parent_only, hide_key=config.key == "none"),
                 }
                 _write_json(episode_dir / STAND_CONFIG_FILE, stand_config)
@@ -372,6 +386,14 @@ async def run_hermes_native_episode(
         error=error,
     )
     subagents = child_traces(hooks, rows)
+    if partial is not None and partial.fired:
+        interrupts = [h for h in hooks if h.get("kind") == "partial_interrupt"]
+        masks = [h for h in hooks if h.get("kind") == "partial_mask"]
+        if not any(
+            h.get("actor") == partial.fired_on and h.get("ok") for h in interrupts
+        ) or not any(h.get("actor") == partial.fired_on for h in masks):
+            stop_reason, error = "infra_error", "Partial stop or report masking was not verified"
+            trace = trace.model_copy(update={"stop_reason": stop_reason, "error": error})
     _write_json(
         episode_dir / "trace.json",
         {
@@ -379,6 +401,11 @@ async def run_hermes_native_episode(
             "subagents": [s.model_dump(mode="json") for s in subagents],
             "parent_tools": out.get("parent_tools"),
             "hermes_built_deps": built_deps,
+            **(
+                {"partial_stop": partial.stop.model_dump(mode="json")}
+                if partial and partial.stop
+                else {}
+            ),
         },
     )
     return EpisodeResult(
@@ -391,7 +418,7 @@ async def run_hermes_native_episode(
             for m in messages
             if m.get("role") == "assistant" and m.get("tool_calls")
         ],
-        fault_fired=any(bank_fault(r) for r in rows),
+        fault_fired=partial.fired if partial is not None else any(bank_fault(r) for r in rows),
         finish_args=tools.finish_args,
         final_text=out.get("final_response") if stop_reason == "text_only" else None,
         cost=usage.cost,
@@ -468,11 +495,13 @@ def with_reports(rows: list[CallRow], hooks: list[dict[str, Any]]) -> list[CallR
     """The stand's rows, each `delegate` marker given the report of its child (`sub-N` is the
     N-th child: the plugin posts the marker when Hermes starts it)."""
     reports = {h.get("actor"): h.get("summary") for h in hooks if h.get("kind") == "subagent_stop"}
+    lost = {h.get("actor") for h in hooks if h.get("kind") == "partial_mask"}
     out, n = [], 0
     for row in sorted(rows, key=lambda r: r.seq):
         if row.tool == DELEGATE and row.actor == ORCHESTRATOR and row.outcome == "ok":
             n += 1
-            row = row.model_copy(update={"result": reports.get(f"sub-{n}")})
+            actor = f"sub-{n}"
+            row = row.model_copy(update={"result": "" if actor in lost else reports.get(actor)})
         out.append(row)
     return out
 
