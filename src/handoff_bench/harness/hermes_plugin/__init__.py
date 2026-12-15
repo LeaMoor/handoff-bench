@@ -30,6 +30,8 @@ _CONFIG: dict[str, Any] = {}
 _LOCK = threading.Lock()
 _START = threading.Lock()  # a child's number and its marker in the stand go together
 _CHILDREN: dict[str, str] = {}  # child session id -> sub-N
+_CHILD_IDS: dict[str, str] = {}
+_ESCALATIONS: dict[str, tuple[str, str]] = {}
 SPAWN_ACTIONS = (None, "", "spawn")
 CONTINUE_REFUSED = "Only new subagents can be started here: action must be spawn."
 
@@ -39,6 +41,8 @@ def configure(config: dict[str, Any]) -> None:
     _CONFIG.update(config)
     with _LOCK:
         _CHILDREN.clear()
+        _CHILD_IDS.clear()
+        _ESCALATIONS.clear()
 
 
 def _orchestrator() -> str:
@@ -72,6 +76,8 @@ def on_subagent_start(
         with _LOCK:
             n = len(_CHILDREN) + 1
             actor = _CHILDREN.setdefault(child_session_id or f"no-session-{n}", f"sub-{n}")
+            if child_subagent_id:
+                _CHILD_IDS[actor] = child_subagent_id
         marker = call_stand(
             _orchestrator(),
             str(_CONFIG.get("delegate_tool", "delegate")),
@@ -168,9 +174,51 @@ def call_stand(actor: str, tool: str, args: dict[str, Any]) -> str:
             answer = json.loads(r.read().decode("utf-8"))
     except (urllib.error.URLError, OSError, ValueError) as e:
         return json.dumps({"error": f"The tool is unavailable: {e}"})
+    if "escalate_child" in answer:
+        with _LOCK:
+            child_id = _CHILD_IDS.get(actor)
+        ok = False
+        if child_id:
+            from tools.delegate_tool_registry import interrupt_subagent
+
+            ok = interrupt_subagent(child_id)
+            if ok:
+                with _LOCK:
+                    _ESCALATIONS[child_id] = (actor, answer["escalate_child"])
+        _log("escalate_interrupt", actor=actor, ok=ok)
     if answer.get("is_error"):
         return json.dumps({"error": answer.get("text", "")}, ensure_ascii=False)
     return json.dumps({"result": answer.get("data")}, ensure_ascii=False)
+
+
+def relay_escalation(tool_name: str | None = None, result: Any = None, **_: Any) -> str | None:
+    if tool_name != "delegate_task" or not isinstance(result, str):
+        return None
+    try:
+        payload = json.loads(result)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+        return None
+    changed = False
+    for index, row in enumerate(payload["results"]):
+        if not isinstance(row, dict):
+            continue
+        with _LOCK:
+            escalation = _ESCALATIONS.get(row.get("subagent_id"))
+        if escalation is not None:
+            actor, reason = escalation
+            payload["results"][index] = {
+                "task_index": row.get("task_index"),
+                "status": "escalated",
+                "summary": reason,
+            }
+            _log("escalate_relay", actor=actor, reason=reason)
+            changed = True
+    if not changed:
+        return None
+    payload.pop("live_transcripts", None)
+    return json.dumps(payload, ensure_ascii=False)
 
 
 def _handler(tool: str):
@@ -199,3 +247,4 @@ def register(ctx: Any) -> None:
     ctx.register_hook("pre_tool_call", on_pre_tool_call)
     ctx.register_hook("post_tool_call", on_post_tool_call)
     ctx.register_hook("post_api_request", on_post_api_request)
+    ctx.register_hook("transform_tool_result", relay_escalation)
