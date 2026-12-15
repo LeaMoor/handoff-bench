@@ -629,6 +629,20 @@ def child_traces(hooks: list[dict[str, Any]], rows: list[CallRow]) -> list[Agent
     escalations = {
         h.get("actor"): h.get("reason") for h in hooks if h.get("kind") == "escalate_relay"
     }
+    lost = {h.get("actor") for h in hooks if h.get("kind") == "partial_mask"}
+    exits: dict[str, str] = {}
+    for event in hooks:
+        if event.get("kind") != "post_tool_call" or event.get("tool") != "delegate_task":
+            continue
+        try:
+            result = json.loads(event.get("result") or "{}")
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(result, dict) or not isinstance(result.get("results"), list):
+            continue
+        for item in result["results"]:
+            if isinstance(item, dict) and item.get("subagent_id") and item.get("exit_reason"):
+                exits[item["subagent_id"]] = item["exit_reason"]
     for start in (h for h in hooks if h.get("kind") == "subagent_start"):
         actor = str(start.get("actor"))
         messages: list[dict[str, Any]] = [{"role": "user", "content": start.get("goal") or ""}]
@@ -656,10 +670,20 @@ def child_traces(hooks: list[dict[str, Any]], rows: list[CallRow]) -> list[Agent
         stop = stops.get(actor) or {}
         messages.append({"role": "assistant", "content": stop.get("summary")})
         escalated = actor in escalations
+        reason = exits.get(start.get("child_subagent_id"))
+        stop_reason = (
+            "finish"
+            if escalated
+            else "dropped"
+            if actor in lost
+            else "max_steps"
+            if reason == "max_iterations"
+            else "text_only"
+        )
         out.append(
             AgentTrace(
                 actor=actor,
-                stop_reason="finish" if escalated else "text_only",
+                stop_reason=stop_reason,
                 finish_tool="escalate" if escalated else None,
                 finish_args={"reason": escalations[actor]} if escalated else None,
                 steps=sum(

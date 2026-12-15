@@ -19,6 +19,7 @@ from handoff_bench.cells import find_cell
 from handoff_bench.harness import hermes_plugin as plugin
 from handoff_bench.harness.hermes import HermesSettings
 from handoff_bench.harness.hermes_native import (
+    child_traces,
     journal_rows,
     run_hermes_native_episode,
     with_reports,
@@ -26,6 +27,21 @@ from handoff_bench.harness.hermes_native import (
 from handoff_bench.runner.episode import EpisodeConfig
 
 pytestmark = pytest.mark.anyio
+
+
+def test_child_trace_records_max_iterations_from_delegate_result() -> None:
+    hooks = [
+        {"kind": "subagent_start", "actor": "sub-1", "child_subagent_id": "child-id"},
+        {"kind": "subagent_stop", "actor": "sub-1", "status": "completed"},
+        {
+            "kind": "post_tool_call",
+            "tool": "delegate_task",
+            "result": json.dumps(
+                {"results": [{"subagent_id": "child-id", "exit_reason": "max_iterations"}]}
+            ),
+        },
+    ]
+    assert child_traces(hooks, [])[0].stop_reason == "max_steps"
 
 
 def test_parity_capture_is_opt_in(tmp_path, monkeypatch) -> None:
@@ -45,6 +61,7 @@ def test_parity_capture_is_opt_in(tmp_path, monkeypatch) -> None:
     assert row["kind"] == "parity_request"
     assert row["actor"] == "orchestrator"
     assert row["tools"] == [{"name": "x"}]
+
 
 AGENT_ROOT = Path.home() / ".hermes" / "hermes-agent"
 PYTHONS = sorted(glob.glob(str(Path.home() / ".hermes/tools/python-3*/bin/python3")))
