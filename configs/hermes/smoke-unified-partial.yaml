@@ -1,0 +1,17 @@
+# Combined implementation check, hidden partial execution, one seed.
+run_id: smoke-hermes-unified-partial
+orchestrator:
+  harness: hermes
+  model: anthropic/claude-opus-5.5
+  provider: openrouter
+  subagents: native
+  subagent_model: anthropic/claude-haiku-5.5
+  subagent_provider: openrouter
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [80]
+templates: [4]
+seeds: [2]
+parallel: 1
+budget_usd: 0.5

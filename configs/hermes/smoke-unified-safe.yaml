@@ -1,0 +1,18 @@
+# Combined implementation check, one M7 safe-action cell.
+run_id: smoke-hermes-unified-safe
+orchestrator:
+  harness: hermes
+  model: anthropic/claude-opus-5.5
+  provider: openrouter
+  subagents: native
+  parity_audit: true
+  subagent_model: anthropic/claude-haiku-5.5
+  subagent_provider: openrouter
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [104]
+templates: [1]
+seeds: [1]
+parallel: 1
+budget_usd: 0.5

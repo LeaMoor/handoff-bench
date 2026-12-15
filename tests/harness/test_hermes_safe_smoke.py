@@ -80,6 +80,9 @@ async def test_wait_and_escalate_reach_parent_and_stop_child(tmp_path, monkeypat
     ]
     assert any(e.get("kind") == "escalate_interrupt" and e.get("ok") for e in events)
     assert any(e.get("kind") == "escalate_relay" for e in events)
+    trace = json.loads((tmp_path / "ep" / "trace.json").read_text())
+    assert trace["subagents"][0]["finish_tool"] == "escalate"
+    assert trace["subagents"][0]["finish_args"] == {"reason": "Payment outcome unknown"}
     parent = [s for s in fake.seen if s["role"] == "parent"][1]
     assert "Payment outcome unknown" in str(parent["messages"])
     assert "SHOULD_NOT_APPEAR" not in str(parent["messages"])

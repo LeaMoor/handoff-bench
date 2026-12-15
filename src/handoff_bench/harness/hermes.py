@@ -25,6 +25,7 @@ class HermesSettings(BaseModel):
     agent_root: str = str(Path.home() / ".hermes" / "hermes-agent")
     subagent_model: str | None = None  # None: the children run on `model`
     subagent_provider: str | None = None  # None: `provider`
+    parity_audit: bool = False  # record sanitized model requests for M7 role comparison
     base_url: str | None = None  # an OpenAI-compatible endpoint instead of `provider` (tests)
     runner: list[str] | None = None  # the command instead of Hermes' runner (tests)
 

@@ -482,6 +482,10 @@ async def _run_process(
     settings: HermesSettings, episode_dir: Path, tools: ActorTools
 ) -> tuple[str, bool]:
     env = dict(os.environ)
+    if settings.parity_audit:
+        env["HB_HERMES_PARITY_AUDIT"] = "1"
+    else:
+        env.pop("HB_HERMES_PARITY_AUDIT", None)
     env.pop("PYTHONPATH", None)
     env.pop("PYTHONHOME", None)
     command = [*settings.runner] if settings.runner else [hermes_python(settings), str(RUNNER)]
@@ -622,6 +626,9 @@ def child_traces(hooks: list[dict[str, Any]], rows: list[CallRow]) -> list[Agent
     """One trace per child Hermes started, rebuilt from its goal, its calls and its report."""
     out = []
     stops = {h.get("actor"): h for h in hooks if h.get("kind") == "subagent_stop"}
+    escalations = {
+        h.get("actor"): h.get("reason") for h in hooks if h.get("kind") == "escalate_relay"
+    }
     for start in (h for h in hooks if h.get("kind") == "subagent_start"):
         actor = str(start.get("actor"))
         messages: list[dict[str, Any]] = [{"role": "user", "content": start.get("goal") or ""}]
@@ -648,10 +655,13 @@ def child_traces(hooks: list[dict[str, Any]], rows: list[CallRow]) -> list[Agent
             messages.append({"role": "tool", "tool_call_id": call_id, "content": content})
         stop = stops.get(actor) or {}
         messages.append({"role": "assistant", "content": stop.get("summary")})
+        escalated = actor in escalations
         out.append(
             AgentTrace(
                 actor=actor,
-                stop_reason="text_only",
+                stop_reason="finish" if escalated else "text_only",
+                finish_tool="escalate" if escalated else None,
+                finish_args={"reason": escalations[actor]} if escalated else None,
                 steps=sum(
                     1 for h in hooks if h.get("kind") == "api_request" and h.get("actor") == actor
                 ),
@@ -659,7 +669,7 @@ def child_traces(hooks: list[dict[str, Any]], rows: list[CallRow]) -> list[Agent
                 usage=Usage(),  # counted in the orchestrator's total
                 retries=0,
                 error=None
-                if stop.get("status") in (None, "completed")
+                if escalated or stop.get("status") in (None, "completed")
                 else str(stop.get("status")),
             )
         )

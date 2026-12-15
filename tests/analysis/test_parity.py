@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from helpers.episode import CHARGE, DELEGATE, DEMO_WORLD, LIST, finish, report, run
 from helpers.fake_model import FakeModel
@@ -71,3 +73,57 @@ async def test_an_unfinished_episode_is_skipped(tmp_path) -> None:
     (tmp_path / "run" / "ep" / "trace.json").unlink()
 
     assert role_rows([tmp_path / "run"]).empty
+
+
+async def test_hermes_audit_distinguishes_role_models_and_rejects_missing_tools(tmp_path) -> None:
+    episode = tmp_path / "run" / "ep"
+    episode.mkdir(parents=True)
+    config = {
+        "episode_id": "c12-w1-t1-s1-r0",
+        "cell": 12,
+        "rules": False,
+        "agents": {"subagent_rules": "", "orchestrator_max_steps": 15, "subagent_max_steps": 10},
+        "orchestrator": {"harness": "hermes", "model": "strong", "subagent_model": "weak"},
+    }
+    (episode / "config.json").write_text(json.dumps({"episode": config}))
+    (episode / "trace.json").write_text(
+        json.dumps(
+            {
+                "orchestrator": {"actor": "orchestrator", "stop_reason": "finish"},
+                "subagents": [{"actor": "sub-1", "stop_reason": "text_only"}],
+            }
+        )
+    )
+    (episode / "model_calls.jsonl").write_text("")
+    hooks = []
+    for actor, model, name in [
+        ("orchestrator", "strong", "delegate_task"),
+        ("sub-1", "weak", "create_charge"),
+    ]:
+        hooks.extend(
+            [
+                {
+                    "kind": "parity_request",
+                    "actor": actor,
+                    "system_prompt": [{"text": "system"}],
+                    "messages": [{"role": "user", "content": [{"text": "Pay once"}]}],
+                    "tools": [{"function": {"name": name}}],
+                },
+                {
+                    "kind": "api_request",
+                    "actor": actor,
+                    "response_model": model,
+                    "provider": "openrouter",
+                },
+            ]
+        )
+    path = episode / "hermes_hooks.jsonl"
+    path.write_text("\n".join(json.dumps(h) for h in hooks))
+    rows = {r["role"]: r for r in episode_roles(episode)}
+    assert rows["orchestrator"]["configured_model"] == "strong"
+    assert rows["subagent"]["served_model"] == "weak"
+    assert rows["subagent"]["tools"] == "create_charge"
+    hooks[0]["tools"] = None
+    path.write_text("\n".join(json.dumps(h) for h in hooks))
+    with pytest.raises(ValueError, match="incomplete or truncated"):
+        episode_roles(episode)
