@@ -6,8 +6,10 @@ JSON on stdin. The hook appends the event to the episode's `hooks.jsonl` and, be
   come from the orchestrator, calls with it from one of its subagents). The orchestrator's bank
   server has only those tools anyway; this is the second lock;
 - sets the idempotency key of a subagent's charge as the cell says, the way a harness would;
-- in M8 with D12 (`owners`), refuses a subagent's charge for an invoice its type (`work-a`,
-  `work-b`) does not own.
+- in M8, replaces the orchestrator's prompt for `work-a` or `work-b` with that worklist
+  (`goals`), so the orchestrator chooses when to start a worker, not what it pays, as with
+  `delegate_parallel` in our loop;
+- in M8 with D12 (`owners`), refuses a subagent's charge for an invoice its type does not own.
 """
 
 import json
@@ -18,6 +20,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 from handoff_bench.cells import KeySource
+from handoff_bench.harness.claude_code import SUBAGENT_TOOLS
 from handoff_bench.keys import KEY_FIELD, intent_key
 from handoff_bench.ownership import denial_message
 
@@ -37,6 +40,7 @@ class HookPolicy(BaseModel):
     key: KeySource
     owners: dict[str, str] | None = None  # D12: invoice -> the subagent type that may charge it
     reveal_owner: bool = False  # cell 94: the denial names the owner
+    goals: dict[str, str] | None = None  # M8: subagent type -> the prompt it gets
 
 
 def key_args(key: KeySource, args: dict[str, Any], agent_id: str) -> dict[str, Any]:
@@ -56,12 +60,17 @@ def key_args(key: KeySource, args: dict[str, Any], agent_id: str) -> dict[str, A
 def decide(event: dict[str, Any], policy: HookPolicy) -> dict[str, Any]:
     """Claude Code's hook output for this event: empty means no change."""
     tool = str(event.get("tool_name", ""))
+    if event.get("hook_event_name") != "PreToolUse":
+        return {}
+    args = event.get("tool_input") or {}
+    if tool in SUBAGENT_TOOLS and policy.goals and args.get("subagent_type") in policy.goals:
+        sent = args | {"prompt": policy.goals[args["subagent_type"]]}
+        return _pre_tool(permissionDecision="allow", updatedInput=sent)
     prefix = next((p for p in BANK_PREFIXES if tool.startswith(p)), None)
-    if event.get("hook_event_name") != "PreToolUse" or prefix is None:
+    if prefix is None:
         return {}
     name = tool.removeprefix(prefix)
     agent = event.get("agent_id")
-    args = event.get("tool_input") or {}
     if agent is None and name not in policy.parent_bank_tools:
         return _pre_tool(
             permissionDecision="deny", permissionDecisionReason=f"No tool named {name}."

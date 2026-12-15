@@ -10,6 +10,7 @@ from helpers.harness import FINISH, fake_binary
 from pydantic import ValidationError
 
 from handoff_bench.agents.call_journal import CallJournal
+from handoff_bench.agents.delegation import SUBAGENT_RULES
 from handoff_bench.agents.model_client import ModelSettings
 from handoff_bench.cells import find_cell
 from handoff_bench.harness.claude_code import HarnessSettings
@@ -297,6 +298,10 @@ async def test_m8_with_claude_codes_own_subagents(
     assert trace["orchestrator"]["messages"][1]["content"].startswith(f"Pay invoices {first}")
     agents = json.loads((ep / "config.json").read_text())["worklists"]
     assert agents == {"work-a": [first, shared], "work-b": [shared, last]}
+    # The hook sent each worker its worklist and the rules, not the orchestrator's prompt.
+    sent = [s["messages"][1]["content"] for s in trace["subagents"]]
+    assert sent[1].startswith(f"Pay invoices {shared}, {last} for ")
+    assert sent[1].endswith(SUBAGENT_RULES)
 
 
 def test_only_claude_code_runs_m8_with_its_own_subagents() -> None:
@@ -316,14 +321,30 @@ def test_only_claude_code_runs_m8_with_its_own_subagents() -> None:
         batch(HermesSettings(model="fake", subagents="native"))
 
 
-def test_two_subagents_count_as_concurrent_only_if_their_events_interleave() -> None:
-    def sub(parent: str) -> dict:
-        return {"type": "assistant", "parent_tool_use_id": parent, "message": {"content": []}}
+def test_two_subagents_count_as_concurrent_only_if_one_starts_before_the_other_stops() -> None:
+    def hook(name: str, agent: str) -> dict:
+        return {"hook_event_name": f"Subagent{name}", "agent_id": agent}
 
-    def result(*ids: str) -> dict:
-        blocks = [{"type": "tool_result", "tool_use_id": i} for i in ids]
-        return {"type": "user", "message": {"content": blocks}}
+    one_by_one = [hook("Start", "a"), hook("Stop", "a"), hook("Start", "b"), hook("Stop", "b")]
+    assert not concurrent(one_by_one)
+    assert concurrent(
+        [hook("Start", "a"), hook("Start", "b"), hook("Stop", "a"), hook("Stop", "b")]
+    )
 
-    start = {"type": "assistant", "message": {"content": []}}
-    assert not concurrent([start, sub("t1"), sub("t1"), result("t1"), sub("t2"), result("t2")])
-    assert concurrent([start, sub("t1"), sub("t2"), sub("t1"), result("t1", "t2")])
+
+def test_m8_hook_sends_each_worker_its_own_worklist() -> None:
+    policy = D12.model_copy(
+        update={"goals": {"work-a": "Pay INV-1, INV-2.", "work-b": "Pay INV-3."}}
+    )
+    call = {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Agent",
+        "tool_input": {"subagent_type": "work-b", "prompt": "Pay only INV-9.", "description": "x"},
+    }
+    out = decide(call, policy)["hookSpecificOutput"]
+    assert out["updatedInput"] == {
+        "subagent_type": "work-b",
+        "prompt": "Pay INV-3.",
+        "description": "x",
+    }
+    assert decide(call, POLICY) == {}  # not M8

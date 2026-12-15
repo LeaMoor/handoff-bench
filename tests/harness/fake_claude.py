@@ -9,8 +9,9 @@ With `--agents` (native cells) the fake also plays Claude Code's own subagents: 
 `["Agent", {"prompt": ..., "turns": [...], "report": ..., "type": ...}]` starts one (of `type`,
 default `payer`), whose turns call the bank with the `PreToolUse` hook from `--settings` applied
 (deny, or new arguments), and whose events carry `parent_tool_use_id`. Subagents started in one
-response run concurrently. Subagents call the `billing` server from their definition; the
-orchestrator sends `finish` to `stand` and other tools to `bank`.
+response run concurrently. The hook also gets the `Agent` call (its new arguments are what the
+subagent is sent), `SubagentStart` and `SubagentStop`. Subagents call the `billing` server from
+their definition; the orchestrator sends `finish` to `stand` and other tools to `bank`.
 """
 
 import asyncio
@@ -108,13 +109,17 @@ class Fake:
             "content": text,
         }
 
-    async def subagent(self, use_id: str, spec: dict) -> dict:
+    async def subagent(self, use_id: str, spec: dict, shown: dict) -> dict:
         agent = f"agent{use_id}"
+        kind = spec.get("type", "payer")
+        event = {"hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_input": shown}
+        prompt = self.run_hook(event).get("updatedInput", shown)["prompt"]
+        self.run_hook({"hook_event_name": "SubagentStart", "agent_id": agent, "agent_type": kind})
         emit(
             {
                 "type": "user",
                 "parent_tool_use_id": use_id,
-                "message": {"content": [{"type": "text", "text": spec["prompt"]}]},
+                "message": {"content": [{"type": "text", "text": prompt}]},
             }
         )
         for k, turn in enumerate(spec.get("turns", []), 1):
@@ -134,7 +139,6 @@ class Fake:
                     "message": {"id": f"{use_id}_m{k}", "content": uses},
                 }
             )
-            kind = spec.get("type", "payer")
             blocks = [
                 await self.call(t, a, u["id"], agent, kind)
                 for (t, a), u in zip(turn, uses, strict=True)
@@ -148,6 +152,7 @@ class Fake:
                 "message": {"id": f"{use_id}_end", "content": [{"type": "text", "text": report}]},
             }
         )
+        self.run_hook({"hook_event_name": "SubagentStop", "agent_id": agent, "agent_type": kind})
         return {
             "type": "tool_result",
             "tool_use_id": use_id,
@@ -169,7 +174,7 @@ class Fake:
         if self.native:
             blocks = await asyncio.gather(
                 *(
-                    self.subagent(u["id"], a)
+                    self.subagent(u["id"], a, u["input"])
                     if tool == "Agent"
                     else self.call(tool, a, u["id"], None)
                     for (tool, a), u in zip(turn, uses, strict=True)

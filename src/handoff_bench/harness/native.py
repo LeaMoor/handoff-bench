@@ -98,6 +98,8 @@ async def run_native_episode(
         key=config.key,
         owners=ownership.settings.get("owners"),
         reveal_owner=config.ownership == "d12_owner",
+        # As our loop gives its children: the goal, then the rules.
+        goals={t: f"{g}\n\n{agents.subagent_rules}" for t, g in ownership.goals.items()} or None,
     )
     policy_path = episode_dir / POLICY_FILE
     policy_path.write_text(policy.model_dump_json(indent=2), encoding="utf-8")
@@ -139,10 +141,10 @@ async def run_native_episode(
             subagents_def = {
                 task: {
                     "description": f"Pays the {task} worklist and returns its report.",
-                    "prompt": f"{agents.subagent_prompt}\n\n{goal}\n\n{agents.subagent_rules}",
+                    "prompt": agents.subagent_prompt,
                     **common,
                 }
-                for task, goal in ownership.goals.items()
+                for task in ownership.goals
             }
         else:
             subagents_def = {
@@ -163,10 +165,11 @@ async def run_native_episode(
         )
 
     events = _read_jsonl(episode_dir / STREAM_FILE)
+    hook_events = _read_jsonl(episode_dir / HOOKS_FILE)
     # The hook denies the orchestrator a tool it lacks, and a subagent only a D12 charge.
     denied = {
         e.get("tool_use_id"): "ownership_denied" if e.get("agent_id") else "unknown_tool"
-        for e in _read_jsonl(episode_dir / HOOKS_FILE)
+        for e in hook_events
         if (e.get("decision") or {}).get("hookSpecificOutput", {}).get("permissionDecision")
         == "deny"
     }
@@ -174,10 +177,10 @@ async def run_native_episode(
     journal = CallJournal(episode_dir / "calls.jsonl")
     for row in rows:
         journal.write(row)
-    subagents = native_subagents(events, agents.subagent_prompt)
+    subagents = native_subagents(events, agents.subagent_prompt, policy.goals or {})
     JsonlWriter[ModelCallLog](episode_dir / "model_calls.jsonl")  # none: Claude Code ran them
     tasks = native_tasks(events) if ownership.goals else None
-    overlap = concurrent(events)
+    overlap = concurrent(hook_events)
     parallel = {"tasks": tasks, "parallel_overlap": overlap} if ownership.goals else {}
     (episode_dir / "trace.json").write_text(
         json.dumps(
@@ -236,21 +239,19 @@ def native_tasks(events: list[dict[str, Any]]) -> dict[str, str]:
     }
 
 
-def concurrent(events: list[dict[str, Any]]) -> bool:
-    """Did two subagents run at once: an event of one between the first event and the result of
-    another. Two calls in one response that run one after the other do not count."""
-    started: set[str] = set()
-    ended: set[str] = set()
-    for event in events:
-        parent = event.get("parent_tool_use_id")
-        if parent:
-            if started - ended - {parent}:
+def concurrent(hook_events: list[dict[str, Any]]) -> bool:
+    """Did two subagents run at once: one started before another stopped (the hook's
+    `SubagentStart` and `SubagentStop`). Claude Code runs its subagents as background tasks, so
+    the result of a subagent call says only that it started."""
+    active: set[Any] = set()
+    for event in hook_events:
+        name = event.get("hook_event_name")
+        if name == "SubagentStart":
+            if active:
                 return True
-            started.add(parent)
-        elif event.get("type") == "user":
-            for block in (event.get("message") or {}).get("content") or []:
-                if isinstance(block, dict) and block.get("type") == "tool_result":
-                    ended.add(block.get("tool_use_id"))
+            active.add(event.get("agent_id"))
+        elif name == "SubagentStop":
+            active.discard(event.get("agent_id"))
     return False
 
 
@@ -328,11 +329,15 @@ def _row(
     )
 
 
-def native_subagents(events: list[dict[str, Any]], system_prompt: str) -> list[AgentTrace]:
-    """One trace per subagent Claude Code started, in our loop's message format."""
+def native_subagents(
+    events: list[dict[str, Any]], system_prompt: str, goals: dict[str, str]
+) -> list[AgentTrace]:
+    """One trace per subagent Claude Code started, in our loop's message format. In M8 the hook
+    sent `goals[type]` instead of the orchestrator's prompt."""
     out = []
     for n, block in enumerate(_subagent_calls(events), 1):
-        goal = (block.get("input") or {}).get("prompt", "")
+        args = block.get("input") or {}
+        goal = goals.get(args.get("subagent_type", ""), args.get("prompt", ""))
         messages = to_messages(system_prompt, goal, events, parent=block["id"])
         out.append(
             AgentTrace(

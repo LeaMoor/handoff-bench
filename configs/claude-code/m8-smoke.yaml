@@ -1,8 +1,9 @@
 # M8 smoke on Claude Code: Opus starts its own Haiku subagents `work-a` and `work-b` (Task tool),
 # overlap without protection (75) and with D12 as a PreToolUse hook (76). Checks that the two
 # run concurrently and that the hook lets the owner's charge through and denies the other's.
-# Pro subscription. `model` is unused (no subagent of ours).
-run_id: claude-code-m8-smoke
+# Pro subscription. `model` is unused (no subagent of ours). v1 (`claude-code-m8-smoke`) ran before
+# the hook replaced the orchestrator's prompts: Opus split the invoices itself, so no overlap.
+run_id: claude-code-m8-smoke-v2
 orchestrator:
   harness: claude_code
   model: opus
