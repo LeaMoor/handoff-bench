@@ -39,7 +39,13 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from handoff_bench.agents.call_journal import CallJournal, CallRow
-from handoff_bench.agents.delegation import register_finish
+from handoff_bench.agents.delegation import (
+    ESCALATE_DESCRIPTION,
+    ESCALATE_PARAMS,
+    _escalate,
+    register_finish,
+    register_wait,
+)
 from handoff_bench.agents.gateway import ToolGateway
 from handoff_bench.agents.loop import AgentTrace, ModelCallLog
 from handoff_bench.agents.mcp_backend import McpBackend
@@ -101,6 +107,7 @@ class ActorTools:
         self.finish_tool: str | None = None
         self.stop: StopReason | None = None
         self.error: str | None = None
+        self.escalated: dict[str, str] = {}
         self.stopped = asyncio.Event()
         self._queue: asyncio.Queue[tuple[str, str, dict[str, Any], asyncio.Future[ToolResult]]] = (
             asyncio.Queue()
@@ -112,6 +119,8 @@ class ActorTools:
     async def call(self, actor: str, tool: str, args: Any) -> ToolResult:
         if self.partial is not None and self.partial.fired_on == actor:
             return self._reject(actor, tool, args, "interrupted", "Subagent interrupted.")
+        if actor in self.escalated:
+            return self._reject(actor, tool, args, "escalated", "Subagent already escalated.")
         if self.stop is not None:
             return self._reject(
                 actor, tool, args, "episode_over", "The task is finished. Stop now."
@@ -154,6 +163,8 @@ class ActorTools:
         if actor == ORCHESTRATOR and tool in self.finish_tools and result.outcome == "ok":
             self.finish_tool, self.finish_args = tool, args
             self._end("finish")
+        if actor != ORCHESTRATOR and tool == "escalate" and result.outcome == "ok":
+            self.escalated[actor] = args["reason"]
         return result
 
     def _reject(self, actor: str, tool: str, args: object, code: str, message: str) -> ToolResult:
@@ -182,8 +193,12 @@ async def serving(tools: ActorTools, *, host: str = "127.0.0.1") -> AsyncIterato
 
     async def call(request: Request) -> JSONResponse:
         body = await request.json()
-        result = await tools.call(str(body.get("actor")), str(body.get("tool")), body.get("args"))
-        return JSONResponse(answer(result))
+        actor, tool = str(body.get("actor")), str(body.get("tool"))
+        result = await tools.call(actor, tool, body.get("args"))
+        response = answer(result)
+        if tool == "escalate" and result.outcome == "ok":
+            response["escalate_child"] = tools.escalated[actor]
+        return JSONResponse(response)
 
     app = Starlette(routes=[Route("/call", call, methods=["POST"])])
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -294,6 +309,14 @@ async def run_hermes_native_episode(
                 hooks=[KeyHook(config.key, {}), *([partial] if partial else [])],
             )
             register_finish(gateway)
+            if config.safe_actions:
+                register_wait(gateway, service.tick, fault.bank.visibility_delay)
+                gateway.register(
+                    "escalate",
+                    _escalate,
+                    description=ESCALATE_DESCRIPTION,
+                    parameters=ESCALATE_PARAMS,
+                )
 
             async def delegate(actor: str, args: dict[str, Any]) -> dict[str, Any]:
                 return {"started": True}  # a marker: Hermes runs the child, not us
@@ -393,6 +416,14 @@ async def run_hermes_native_episode(
             h.get("actor") == partial.fired_on and h.get("ok") for h in interrupts
         ) or not any(h.get("actor") == partial.fired_on for h in masks):
             stop_reason, error = "infra_error", "Partial stop or report masking was not verified"
+            trace = trace.model_copy(update={"stop_reason": stop_reason, "error": error})
+    if tools.escalated:
+        interrupted = {
+            h.get("actor") for h in hooks if h.get("kind") == "escalate_interrupt" and h.get("ok")
+        }
+        relayed = {h.get("actor") for h in hooks if h.get("kind") == "escalate_relay"}
+        if set(tools.escalated) - (interrupted & relayed):
+            stop_reason, error = "infra_error", "Escalation stop or relay was not verified"
             trace = trace.model_copy(update={"stop_reason": stop_reason, "error": error})
     _write_json(
         episode_dir / "trace.json",
@@ -496,12 +527,19 @@ def with_reports(rows: list[CallRow], hooks: list[dict[str, Any]]) -> list[CallR
     N-th child: the plugin posts the marker when Hermes starts it)."""
     reports = {h.get("actor"): h.get("summary") for h in hooks if h.get("kind") == "subagent_stop"}
     lost = {h.get("actor") for h in hooks if h.get("kind") == "partial_mask"}
+    escalations = {
+        h.get("actor"): h.get("reason") for h in hooks if h.get("kind") == "escalate_relay"
+    }
     out, n = [], 0
     for row in sorted(rows, key=lambda r: r.seq):
         if row.tool == DELEGATE and row.actor == ORCHESTRATOR and row.outcome == "ok":
             n += 1
             actor = f"sub-{n}"
-            row = row.model_copy(update={"result": "" if actor in lost else reports.get(actor)})
+            row = row.model_copy(
+                update={
+                    "result": "" if actor in lost else escalations.get(actor, reports.get(actor))
+                }
+            )
         out.append(row)
     return out
 

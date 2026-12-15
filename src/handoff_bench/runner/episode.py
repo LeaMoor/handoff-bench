@@ -182,7 +182,7 @@ class EpisodeConfig(BaseModel):
         return CELLS[self.cell].ownership
 
 
-def check_native(cell: Cell, *, hermes_partial: bool = False) -> None:
+def check_native(cell: Cell, *, hermes_partial: bool = False, hermes_safe: bool = False) -> None:
     """A harness's own subagents return their own words, get no rules of ours, pay one invoice,
     and the harness sets only the keys in `NATIVE_KEYS`."""
     if (
@@ -191,7 +191,7 @@ def check_native(cell: Cell, *, hermes_partial: bool = False) -> None:
         or (cell.channel, cell.agent) != ("text", "delegated")
         or (cell.rules and not (hermes_partial and cell.block == "partial_execution"))
         or cell.ownership is not None
-        or cell.safe_actions
+        or (cell.safe_actions and not hermes_safe)
         or cell.key not in NATIVE_KEYS
     ):
         raise UnsupportedCell(
@@ -206,13 +206,21 @@ def check_harness(cell: Cell, harness: Harness) -> None:
     if cell.block == "approval":
         raise UnsupportedCell(f"cell {cell.number}: the M6 approval world has no harness path")
     if harness.subagents == "native":
-        check_native(cell, hermes_partial=isinstance(harness, HermesSettings))
+        check_native(
+            cell,
+            hermes_partial=isinstance(harness, HermesSettings),
+            hermes_safe=isinstance(harness, HermesSettings),
+        )
 
 
 def _native_agents(cell: Cell, harness: Harness) -> AgentsConfig:
     """A harness's own subagents (`subagents: native`): the cell's condition with our prompts,
     the harness's subagent tool instead of `delegate`."""
-    check_native(cell, hermes_partial=isinstance(harness, HermesSettings))
+    check_native(
+        cell,
+        hermes_partial=isinstance(harness, HermesSettings),
+        hermes_safe=isinstance(harness, HermesSettings),
+    )
     tools = tuple(t for t in _agents_for(cell).orchestrator_tools if t != "delegate")
     if isinstance(harness, HermesSettings):
         # Hermes builds its children's prompt itself; `subagent_prompt` is not sent.
@@ -224,7 +232,12 @@ def _native_agents(cell: Cell, harness: Harness) -> AgentsConfig:
         }
     rules = _agents_for(cell).subagent_rules if cell.block == "partial_execution" else ""
     return AgentsConfig(
-        orchestrator_tools=tools, subagent_tools=NATIVE_SUB_TOOLS, subagent_rules=rules, **prompts
+        orchestrator_tools=tools,
+        subagent_tools=(*NATIVE_SUB_TOOLS, *SAFE_ACTIONS)
+        if cell.safe_actions
+        else NATIVE_SUB_TOOLS,
+        subagent_rules=rules,
+        **prompts,
     )
 
 

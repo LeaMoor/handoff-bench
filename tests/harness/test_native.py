@@ -168,7 +168,6 @@ async def test_bank_faults_with_claude_codes_own_subagents(
         (38, "the orchestrator's key"),
         (41, "a pinned key"),
         (101, "a pinned key"),
-        (103, "M7 safe actions: its own subagents get no wait or escalate"),
     ],
 )
 def test_cells_a_harness_cannot_run_with_its_own_subagents(cell, why) -> None:

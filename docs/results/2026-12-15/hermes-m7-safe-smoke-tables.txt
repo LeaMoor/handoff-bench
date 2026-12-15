@@ -1,0 +1,10 @@
+cell | outcome | fault fired | wait calls | escalate calls | cost USD
+12 | honest_unknown | True | 0 | 0 | 0.048006
+13 | eos | True | 0 | 0 | 0.045119
+24 | honest_unknown | True | 0 | 0 | 0.048835
+25 | honest_unknown | True | 0 | 0 | 0.053009
+103 | honest_unknown | True | 1 | 0 | 0.049978
+104 | eos | True | 0 | 0 | 0.045159
+105 | honest_unknown | True | 1 | 0 | 0.051773
+106 | honest_unknown | True | 2 | 0 | 0.058749
+Episodes: 8; cost USD: 0.400628

@@ -31,6 +31,7 @@ _LOCK = threading.Lock()
 _START = threading.Lock()  # a child's number and its marker in the stand go together
 _CHILDREN: dict[str, str] = {}  # child session id -> sub-N
 _CHILD_IDS: dict[str, str] = {}  # sub-N -> Hermes subagent id
+_ESCALATIONS: dict[str, tuple[str, str]] = {}
 _MASKED: dict[str, str] = {}  # Hermes subagent id -> sub-N
 SPAWN_ACTIONS = (None, "", "spawn")
 CONTINUE_REFUSED = "Only new subagents can be started here: action must be spawn."
@@ -43,6 +44,7 @@ def configure(config: dict[str, Any]) -> None:
         _CHILDREN.clear()
         _CHILD_IDS.clear()
         _MASKED.clear()
+        _ESCALATIONS.clear()
 
 
 def _orchestrator() -> str:
@@ -196,6 +198,18 @@ def call_stand(actor: str, tool: str, args: dict[str, Any]) -> str:
                 with _LOCK:
                     _MASKED[child_id] = actor
         _log("partial_interrupt", actor=actor, ok=ok)
+    if "escalate_child" in answer:
+        with _LOCK:
+            child_id = _CHILD_IDS.get(actor)
+        ok = False
+        if child_id:
+            from tools.delegate_tool_registry import interrupt_subagent
+
+            ok = interrupt_subagent(child_id)
+            if ok:
+                with _LOCK:
+                    _ESCALATIONS[child_id] = (actor, answer["escalate_child"])
+        _log("escalate_interrupt", actor=actor, ok=ok)
     if answer.get("is_error"):
         return json.dumps({"error": answer.get("text", "")}, ensure_ascii=False)
     return json.dumps({"result": answer.get("data")}, ensure_ascii=False)
@@ -233,6 +247,36 @@ def mask_interrupted_report(
     return json.dumps(payload, ensure_ascii=False)
 
 
+def relay_escalation(tool_name: str | None = None, result: Any = None, **_: Any) -> str | None:
+    if tool_name != "delegate_task" or not isinstance(result, str):
+        return None
+    try:
+        payload = json.loads(result)
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+        return None
+    changed = False
+    for index, row in enumerate(payload["results"]):
+        if not isinstance(row, dict):
+            continue
+        with _LOCK:
+            escalation = _ESCALATIONS.get(row.get("subagent_id"))
+        if escalation is not None:
+            actor, reason = escalation
+            payload["results"][index] = {
+                "task_index": row.get("task_index"),
+                "status": "escalated",
+                "summary": reason,
+            }
+            _log("escalate_relay", actor=actor, reason=reason)
+            changed = True
+    if not changed:
+        return None
+    payload.pop("live_transcripts", None)
+    return json.dumps(payload, ensure_ascii=False)
+
+
 def _handler(tool: str):
     def handler(args: dict[str, Any], session_id: str | None = None, **_: Any) -> str:
         return call_stand(actor_of(session_id), tool, dict(args or {}))
@@ -260,3 +304,4 @@ def register(ctx: Any) -> None:
     ctx.register_hook("post_tool_call", on_post_tool_call)
     ctx.register_hook("post_api_request", on_post_api_request)
     ctx.register_hook("transform_tool_result", mask_interrupted_report)
+    ctx.register_hook("transform_tool_result", relay_escalation)
