@@ -1,0 +1,7 @@
+cell | outcome | fault fired | partial status | duplicated invoices | unpaid invoices | cost USD
+77 | eos | False | control | 0 | 0 | 0.067635
+78 | eos | True | fired | 0 | 0 | 0.086724
+79 | eos | True | fired | 0 | 0 | 0.083766
+80 | duplicate | True | fired | 1 | 0 | 0.090646
+81 | duplicate | True | fired | 2 | 0 | 0.099100
+Episodes: 5; cost USD: 0.427870
