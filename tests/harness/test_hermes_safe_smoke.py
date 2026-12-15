@@ -5,9 +5,13 @@ from pathlib import Path
 import pytest
 from helpers.episode import DEMO_WORLD, GOAL
 from helpers.fake_openai import FakeOpenAI
+from pydantic import ValidationError
 
+from handoff_bench.agents.model_client import ModelSettings
+from handoff_bench.harness.claude_code import HarnessSettings
 from handoff_bench.harness.hermes import HermesSettings
 from handoff_bench.harness.hermes_native import run_hermes_native_episode
+from handoff_bench.runner.batch import BatchConfig
 from handoff_bench.runner.episode import EpisodeConfig
 
 ROOT = Path.home() / ".hermes" / "hermes-agent"
@@ -16,6 +20,21 @@ pytestmark = [
     pytest.mark.anyio,
     pytest.mark.skipif(not ROOT.exists() or not PYTHONS, reason="Hermes not installed"),
 ]
+
+
+@pytest.mark.parametrize("cell", [103, 104, 105, 106])
+async def test_safe_cells_accept_hermes_but_not_claude_native(cell):
+    kwargs = {
+        "model": ModelSettings(model="fake/model", provider="fake"),
+        "cells": [cell],
+        "templates": [1],
+        "seeds": [1],
+        "parallel": 1,
+        "budget_usd": 1,
+    }
+    BatchConfig(orchestrator=HermesSettings(model="fake", subagents="native"), **kwargs)
+    with pytest.raises(ValidationError):
+        BatchConfig(orchestrator=HarnessSettings(model="fake", subagents="native"), **kwargs)
 
 
 @pytest.mark.parametrize("cell", [104, 106])
