@@ -32,7 +32,11 @@ def test_parity_capture_is_opt_in(tmp_path, monkeypatch) -> None:
     log = tmp_path / "hooks.jsonl"
     plugin.configure({"log": str(log)})
     monkeypatch.delenv("HB_HERMES_PARITY_AUDIT", raising=False)
-    args = {"session_id": "parent", "model": "model", "request": {"tools": [{"name": "x"}]}}
+    args = {
+        "session_id": "parent",
+        "model": "model",
+        "request": {"body": {"tools": [{"name": "x"}]}},
+    }
     plugin.on_pre_api_request(**args)
     assert not log.exists()
     monkeypatch.setenv("HB_HERMES_PARITY_AUDIT", "1")

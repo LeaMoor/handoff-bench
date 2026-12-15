@@ -167,7 +167,9 @@ def on_pre_api_request(
     """Record model-visible inputs only when a parity audit is explicitly requested."""
     if os.environ.get("HB_HERMES_PARITY_AUDIT") != "1":
         return
-    payload = request if isinstance(request, dict) else {}
+    payload = request.get("body", {}) if isinstance(request, dict) else {}
+    if not isinstance(payload, dict):
+        payload = {}
     _log(
         "parity_request",
         actor=actor_of(session_id),
