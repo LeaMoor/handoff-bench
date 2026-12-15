@@ -142,7 +142,15 @@ def paired_outcomes(paired: list[dict[int, tuple[dict[str, str], Path]]]) -> Non
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+", type=Path)
+    parser.add_argument(
+        "--ignore-commit",
+        action="store_true",
+        help="match runs from different commits (check first that their code is identical)",
+    )
     options = parser.parse_args()
+    matched = ("world", "template", "seed", "repeat")
+    if not options.ignore_commit:
+        matched += ("commit",)
     variants = defaultdict(dict)
     print("Run | Model | Provider | Rows | Invalid | Spend | Commit")
     for run in sorted(options.runs):
@@ -172,9 +180,7 @@ def main() -> None:
                         row[k] for k in ("model", "provider", "served_model", "served_provider")
                     )
                 )
-                key = executor + tuple(
-                    row[k] for k in ("world", "template", "seed", "repeat", "commit")
-                )
+                key = executor + tuple(row[k] for k in matched)
                 variants[key].setdefault(cell, (row, run / row["episode_id"]))
 
     print("\nAll valid episodes; outcomes count only episodes where the fault fired")
