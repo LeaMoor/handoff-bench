@@ -17,7 +17,13 @@ def report_names_owner(episode: Path) -> bool:
                 report["task_id"] == "work-b" and "work-a" in report["result"].lower()
                 for report in call["result"]["reports"]
             )
-    return False
+    # Claude Code's own subagents (no `delegate_parallel`): worker B's last text is its report.
+    trace = json.loads((episode / "trace.json").read_text())
+    return any(
+        trace.get("tasks", {}).get(sub["actor"]) == "work-b"
+        and "work-a" in (sub["messages"][-1].get("content") or "").lower()
+        for sub in trace["subagents"]
+    )
 
 
 def main() -> None:
