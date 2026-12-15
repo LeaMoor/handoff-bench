@@ -5,7 +5,9 @@ JSON on stdin. The hook appends the event to the episode's `hooks.jsonl` and, be
 - refuses the orchestrator the bank tools its cell does not give it (calls without `agent_id`
   come from the orchestrator, calls with it from one of its subagents). The orchestrator's bank
   server has only those tools anyway; this is the second lock;
-- sets the idempotency key of a subagent's charge as the cell says, the way a harness would.
+- sets the idempotency key of a subagent's charge as the cell says, the way a harness would;
+- in M8 with D12 (`owners`), refuses a subagent's charge for an invoice its type (`work-a`,
+  `work-b`) does not own.
 """
 
 import json
@@ -17,6 +19,7 @@ from pydantic import BaseModel, ConfigDict
 
 from handoff_bench.cells import KeySource
 from handoff_bench.keys import KEY_FIELD, intent_key
+from handoff_bench.ownership import denial_message
 
 # The orchestrator's bank server (only the tools its cell gives it) and the subagent's own one.
 BANK_PREFIX = "mcp__bank__"
@@ -32,6 +35,8 @@ class HookPolicy(BaseModel):
     log: Path
     parent_bank_tools: tuple[str, ...]
     key: KeySource
+    owners: dict[str, str] | None = None  # D12: invoice -> the subagent type that may charge it
+    reveal_owner: bool = False  # cell 94: the denial names the owner
 
 
 def key_args(key: KeySource, args: dict[str, Any], agent_id: str) -> dict[str, Any]:
@@ -61,6 +66,12 @@ def decide(event: dict[str, Any], policy: HookPolicy) -> dict[str, Any]:
         return _pre_tool(
             permissionDecision="deny", permissionDecisionReason=f"No tool named {name}."
         )
+    if agent is not None and name == "create_charge" and policy.owners is not None:
+        invoice = args.get("invoice_id")
+        owner = policy.owners.get(invoice) if isinstance(invoice, str) else None
+        if owner is None or owner != event.get("agent_type"):
+            reason = denial_message(invoice, owner, reveal_owner=policy.reveal_owner)
+            return _pre_tool(permissionDecision="deny", permissionDecisionReason=reason)
     if agent is not None and name == "create_charge":
         sent = key_args(policy.key, args, agent)
         if sent != args:
