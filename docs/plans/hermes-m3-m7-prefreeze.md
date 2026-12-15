@@ -27,6 +27,8 @@ separately rather than counting them as results.
 - Candidate grid: Opus/Haiku parent × Opus/Haiku child, cells 12, 13, 24, 25, templates 1–3 ×
   seeds 1–7: 336 episodes. The eight short-delay smoke episodes cost $0.420, equivalent to
   ~$17.64 at the same per-cell rates; this is only an estimate, not a fixed price.
+- Candidate configs are `configs/hermes/prefreeze-m7-{haiku-haiku,haiku-opus,opus-haiku,opus-opus}.yaml`.
+  Budget thresholds are $1, $6, $6 and $11 respectively; a running episode may overshoot.
 - Do not silently combine previous runs with different runtime code or key schema. Decide which
   matched controls are reusable before spending on the full grid.
 
@@ -36,6 +38,8 @@ separately rather than counting them as results.
   168 episodes on Opus → Haiku. The eight-episode smoke cost $0.401, about $8.41 extrapolated;
   natural use of safe tools and longer turns can change cost. Reuse controls only after checking
   exact conditions, models, code, version and seeds.
+- Candidate config `configs/hermes/prefreeze-m7-safe.yaml` has a $12 budget threshold, checked
+  between episodes.
 - Count `wait` and `escalate` separately from duplicates, skips and reported uncertainty; retain
   cases where the scheduled fault did not fire. Hermes returns its own delegation wrapper.
 - The real-model smoke used `wait` but did not choose `escalate`; its stop and reason forwarding
