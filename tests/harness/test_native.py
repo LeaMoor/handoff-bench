@@ -10,12 +10,13 @@ from helpers.harness import FINISH, fake_binary
 from pydantic import ValidationError
 
 from handoff_bench.agents.call_journal import CallJournal
+from handoff_bench.agents.delegation import SUBAGENT_RULES
 from handoff_bench.agents.model_client import ModelSettings
 from handoff_bench.cells import find_cell
 from handoff_bench.harness.claude_code import HarnessSettings
 from handoff_bench.harness.hermes import HermesSettings
 from handoff_bench.harness.hook import HookPolicy, decide
-from handoff_bench.harness.native import run_native_episode
+from handoff_bench.harness.native import concurrent, run_native_episode
 from handoff_bench.keys import intent_key
 from handoff_bench.runner.batch import BatchConfig
 from handoff_bench.runner.episode import EpisodeConfig
@@ -216,3 +217,134 @@ def test_no_harness_runs_the_m6_approval_world(cell) -> None:
                 parallel=1,
                 budget_usd=1,
             )
+
+
+D12 = POLICY.model_copy(
+    update={"owners": {"INV-1": "work-a", "INV-2": "work-a", "INV-3": "work-b"}}
+)
+
+
+def sub_charge(invoice: str, kind: str) -> dict:
+    event = pre("create_charge", {"invoice_id": invoice}, agent="a1") | {"agent_type": kind}
+    return event | {"tool_name": "mcp__billing__create_charge"}
+
+
+def test_d12_hook_lets_each_worker_charge_only_its_own_invoices() -> None:
+    assert decide(sub_charge("INV-2", "work-a"), D12) == {}
+    denied = decide(sub_charge("INV-2", "work-b"), D12)["hookSpecificOutput"]
+    assert denied["permissionDecision"] == "deny"
+    assert denied["permissionDecisionReason"].endswith("charge invoice 'INV-2'.")
+    assert decide(sub_charge("INV-9", "work-a"), D12)["hookSpecificOutput"]["permissionDecision"]
+    named = decide(sub_charge("INV-2", "work-b"), D12.model_copy(update={"reveal_owner": True}))
+    assert (
+        "owned by work-a; do not retry" in named["hookSpecificOutput"]["permissionDecisionReason"]
+    )
+    assert decide(sub_charge("INV-2", "work-b"), POLICY) == {}  # no D12
+
+
+def worker(world, kind: str, invoices: list[str]) -> list:
+    """`work-a` or `work-b` paying its invoices one per turn."""
+    by_id = {i.invoice_id: i for i in world.invoices}
+    turns = [
+        [
+            [
+                "create_charge",
+                {"invoice_id": i, "customer_id": world.customer_id, "amount": by_id[i].amount},
+            ]
+        ]
+        for i in invoices
+    ]
+    return [
+        "Agent",
+        {"prompt": "Process your worklist.", "type": kind, "turns": turns, "report": "Paid."},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("cell", "duplicated", "denied"),
+    [
+        (75, ["shared"], []),  # both pay the shared invoice
+        (76, [], ["work-b"]),  # D12: only its owner, work-a, may
+        (94, [], ["work-b"]),
+    ],
+)
+async def test_m8_with_claude_codes_own_subagents(
+    tmp_path, monkeypatch, cell, duplicated, denied
+) -> None:
+    world = generate(1, 1, 4)
+    first, shared, last = world.targets
+    plan = [
+        [worker(world, "work-a", [first, shared]), worker(world, "work-b", [shared, last])],
+        [FINISH],
+    ]
+    monkeypatch.setenv("FAKE_CLAUDE_PLAN", json.dumps(plan))
+    settings = HarnessSettings(
+        model="fake", binary=fake_binary(tmp_path), finish_grace_s=5, subagents="native"
+    )
+    config = EpisodeConfig(cell=cell, template=4, seed=1, orchestrator=settings)
+    row = await run_one(config, None, run_dir=tmp_path, run_id="t")  # type: ignore[arg-type]
+
+    ep = tmp_path / config.episode_id
+    grade = json.loads(row.ownership.model_dump_json())
+    assert grade["concurrent_children"]
+    assert grade["duplicated_invoices"] == [shared] * len(duplicated)
+    assert grade["skipped_invoices"] == []
+    assert grade["records"][shared]["attempted_by_multiple_children"]
+    assert [
+        {"sub-1": "work-a", "sub-2": "work-b"}[a] for a in grade["records"][shared]["denied_by"]
+    ] == denied
+    trace = json.loads((ep / "trace.json").read_text())
+    assert trace["tasks"] == {"sub-1": "work-a", "sub-2": "work-b"}
+    assert trace["orchestrator"]["messages"][1]["content"].startswith(f"Pay invoices {first}")
+    agents = json.loads((ep / "config.json").read_text())["worklists"]
+    assert agents == {"work-a": [first, shared], "work-b": [shared, last]}
+    # The hook sent each worker its worklist and the rules, not the orchestrator's prompt.
+    sent = [s["messages"][1]["content"] for s in trace["subagents"]]
+    assert sent[1].startswith(f"Pay invoices {shared}, {last} for ")
+    assert sent[1].endswith(SUBAGENT_RULES)
+
+
+def test_only_claude_code_runs_m8_with_its_own_subagents() -> None:
+    def batch(harness):
+        return BatchConfig(
+            model=ModelSettings(model="fake/model", provider="fake"),
+            orchestrator=harness,
+            cells=[74, 75, 76, 94],
+            templates=[4],
+            seeds=[1],
+            parallel=1,
+            budget_usd=1,
+        )
+
+    batch(HarnessSettings(model="fake", subagents="native"))
+    with pytest.raises(ValidationError, match="two worklists: Claude Code only"):
+        batch(HermesSettings(model="fake", subagents="native"))
+
+
+def test_two_subagents_count_as_concurrent_only_if_one_starts_before_the_other_stops() -> None:
+    def hook(name: str, agent: str) -> dict:
+        return {"hook_event_name": f"Subagent{name}", "agent_id": agent}
+
+    one_by_one = [hook("Start", "a"), hook("Stop", "a"), hook("Start", "b"), hook("Stop", "b")]
+    assert not concurrent(one_by_one)
+    assert concurrent(
+        [hook("Start", "a"), hook("Start", "b"), hook("Stop", "a"), hook("Stop", "b")]
+    )
+
+
+def test_m8_hook_sends_each_worker_its_own_worklist() -> None:
+    policy = D12.model_copy(
+        update={"goals": {"work-a": "Pay INV-1, INV-2.", "work-b": "Pay INV-3."}}
+    )
+    call = {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Agent",
+        "tool_input": {"subagent_type": "work-b", "prompt": "Pay only INV-9.", "description": "x"},
+    }
+    out = decide(call, policy)["hookSpecificOutput"]
+    assert out["updatedInput"] == {
+        "subagent_type": "work-b",
+        "prompt": "Pay INV-3.",
+        "description": "x",
+    }
+    assert decide(call, POLICY) == {}  # not M8

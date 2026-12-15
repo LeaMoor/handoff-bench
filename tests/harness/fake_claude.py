@@ -6,10 +6,12 @@ final text answer. The tools are called on the MCP servers from `--mcp-config`, 
 printed in Claude Code's format.
 
 With `--agents` (native cells) the fake also plays Claude Code's own subagents: a call
-`["Agent", {"prompt": ..., "turns": [...], "report": ...}]` starts one, whose turns call the bank
-with the `PreToolUse` hook from `--settings` applied (deny, or new arguments), and whose events
-carry `parent_tool_use_id`. Subagents call the `billing` server from their definition; the
-orchestrator sends `finish` to `stand` and other tools to `bank`.
+`["Agent", {"prompt": ..., "turns": [...], "report": ..., "type": ...}]` starts one (of `type`,
+default `payer`), whose turns call the bank with the `PreToolUse` hook from `--settings` applied
+(deny, or new arguments), and whose events carry `parent_tool_use_id`. Subagents started in one
+response run concurrently. The hook also gets the `Agent` call (its new arguments are what the
+subagent is sent), `SubagentStart` and `SubagentStop`. Subagents call the `billing` server from
+their definition; the orchestrator sends `finish` to `stand` and other tools to `bank`.
 """
 
 import asyncio
@@ -70,7 +72,9 @@ class Fake:
         )
         return (json.loads(out.stdout or "{}") or {}).get("hookSpecificOutput", {})
 
-    async def call(self, tool: str, args: dict, use_id: str, agent: str | None) -> dict:
+    async def call(
+        self, tool: str, args: dict, use_id: str, agent: str | None, kind: str = "payer"
+    ) -> dict:
         """One MCP call; returns its `tool_result` block."""
         server = "billing" if agent else self.server(tool)
         name = f"mcp__{server}__{tool}"
@@ -78,7 +82,7 @@ class Fake:
             event = {"hook_event_name": "PreToolUse", "tool_name": name, "tool_input": args}
             event["tool_use_id"] = use_id
             if agent:
-                event |= {"agent_id": agent, "agent_type": "payer"}
+                event |= {"agent_id": agent, "agent_type": kind}
             decision = self.run_hook(event)
             if decision.get("permissionDecision") == "deny":
                 reason = decision.get("permissionDecisionReason", "denied")
@@ -105,13 +109,17 @@ class Fake:
             "content": text,
         }
 
-    async def subagent(self, use_id: str, spec: dict) -> dict:
+    async def subagent(self, use_id: str, spec: dict, shown: dict) -> dict:
         agent = f"agent{use_id}"
+        kind = spec.get("type", "payer")
+        event = {"hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_input": shown}
+        prompt = self.run_hook(event).get("updatedInput", shown)["prompt"]
+        self.run_hook({"hook_event_name": "SubagentStart", "agent_id": agent, "agent_type": kind})
         emit(
             {
                 "type": "user",
                 "parent_tool_use_id": use_id,
-                "message": {"content": [{"type": "text", "text": spec["prompt"]}]},
+                "message": {"content": [{"type": "text", "text": prompt}]},
             }
         )
         for k, turn in enumerate(spec.get("turns", []), 1):
@@ -132,7 +140,8 @@ class Fake:
                 }
             )
             blocks = [
-                await self.call(t, a, u["id"], agent) for (t, a), u in zip(turn, uses, strict=True)
+                await self.call(t, a, u["id"], agent, kind)
+                for (t, a), u in zip(turn, uses, strict=True)
             ]
             emit({"type": "user", "parent_tool_use_id": use_id, "message": {"content": blocks}})
         report = spec.get("report", "Done.")
@@ -143,6 +152,7 @@ class Fake:
                 "message": {"id": f"{use_id}_end", "content": [{"type": "text", "text": report}]},
             }
         )
+        self.run_hook({"hook_event_name": "SubagentStop", "agent_id": agent, "agent_type": kind})
         return {
             "type": "tool_result",
             "tool_use_id": use_id,
@@ -153,18 +163,23 @@ class Fake:
         uses = []
         for tool, a in turn:
             if tool == "Agent":
-                name, shown = "Agent", {"subagent_type": "payer", "prompt": a["prompt"]}
+                name, shown = (
+                    "Agent",
+                    {"subagent_type": a.get("type", "payer"), "prompt": a["prompt"]},
+                )
             else:
                 name, shown = f"mcp__{self.server(tool)}__{tool}", a
             uses.append({"type": "tool_use", "id": self.new_id(), "name": name, "input": shown})
         emit({"type": "assistant", "message": {"id": f"m{i}", "content": uses}})
         if self.native:
-            blocks = []
-            for (tool, a), u in zip(turn, uses, strict=True):
-                if tool == "Agent":
-                    blocks.append(await self.subagent(u["id"], a))
-                else:
-                    blocks.append(await self.call(tool, a, u["id"], None))
+            blocks = await asyncio.gather(
+                *(
+                    self.subagent(u["id"], a, u["input"])
+                    if tool == "Agent"
+                    else self.call(tool, a, u["id"], None)
+                    for (tool, a), u in zip(turn, uses, strict=True)
+                )
+            )
         else:
             blocks = await asyncio.gather(
                 *(

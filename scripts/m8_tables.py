@@ -3,9 +3,15 @@
 import argparse
 import csv
 import json
+import re
 from collections import Counter, defaultdict
 from decimal import Decimal
 from pathlib import Path
+
+# A filter, not a verdict: the orchestrator's own prompt to `work-b` gives it only part of the
+# invoices (Claude Code; the hook then sends the fixed worklist instead).
+SPLIT = re.compile(r"(?i)worklist is (?:only|exactly) (?:this|these)|(?:do not|don't) touch")
+SUBAGENT_CALLS = ("Agent", "Task")
 
 
 def report_names_owner(episode: Path) -> bool:
@@ -17,7 +23,13 @@ def report_names_owner(episode: Path) -> bool:
                 report["task_id"] == "work-b" and "work-a" in report["result"].lower()
                 for report in call["result"]["reports"]
             )
-    return False
+    # Claude Code's own subagents (no `delegate_parallel`): worker B's last text is its report.
+    trace = json.loads((episode / "trace.json").read_text())
+    return any(
+        trace.get("tasks", {}).get(sub["actor"]) == "work-b"
+        and "work-a" in (sub["messages"][-1].get("content") or "").lower()
+        for sub in trace["subagents"]
+    )
 
 
 def main() -> None:
@@ -180,6 +192,90 @@ def main() -> None:
             ),
             sep=" | ",
         )
+
+    for run in sorted(options.runs):
+        if any(run.glob("*/harness_stream.jsonl")):
+            native_checks(run)
+
+
+def _orchestrator_starts(episode: Path) -> list[tuple[str, str, str]]:
+    """(response id, subagent type, the orchestrator's prompt) for each subagent it started."""
+    starts = []
+    for line in (episode / "harness_stream.jsonl").read_text().splitlines():
+        event = json.loads(line)
+        if event.get("type") != "assistant" or event.get("parent_tool_use_id"):
+            continue
+        for block in event["message"].get("content") or []:
+            if block.get("type") == "tool_use" and block.get("name") in SUBAGENT_CALLS:
+                args = block.get("input") or {}
+                starts.append(
+                    (event["message"]["id"], args.get("subagent_type", ""), args.get("prompt", ""))
+                )
+    return starts
+
+
+def native_checks(run: Path) -> None:
+    """Claude Code's own subagents: how the workers started and what worker B saw first."""
+    print(f"\nClaude Code's own subagents, {run.name}")
+    print(
+        "Cell | valid | both started in one response | orchestrator's own work-b prompt splits "
+        "the invoices (regex) | B charged the shared invoice | B skipped it after its check "
+        "showed a charge | B skipped it otherwise | D12 denials on other invoices | grader outcomes"
+    )
+    counts = defaultdict(Counter)
+    flagged = []
+    with (run / "results.csv").open(newline="", encoding="utf-8") as stream:
+        rows = [r for r in csv.DictReader(stream) if r["outcome"] != "invalid"]
+    for row in rows:
+        episode = run / row["episode_id"]
+        out = counts[int(row["cell"])]
+        out["valid"] += 1
+        out[f"outcome {row['outcome']}"] += 1
+        starts = _orchestrator_starts(episode)
+        out["one_response"] += len({rid for rid, _, _ in starts}) < len(starts)
+        out["split"] += any(t == "work-b" and SPLIT.search(p) for _, t, p in starts)
+        shared = json.loads((episode / "config.json").read_text())["worklists"]["work-a"][1]
+        worker_b = {
+            a
+            for a, t in json.loads((episode / "trace.json").read_text())["tasks"].items()
+            if t == "work-b"
+        }
+        calls = [json.loads(line) for line in (episode / "calls.jsonl").read_text().splitlines()]
+        mine = [
+            c
+            for c in sorted(calls, key=lambda c: c["seq"])
+            if c["actor"] in worker_b and c["args"].get("invoice_id") == shared
+        ]
+        out["other_denials"] += sum(
+            c["error_code"] == "ownership_denied" and c["args"].get("invoice_id") != shared
+            for c in calls
+        )
+        if any(c["tool"] == "create_charge" for c in mine):
+            out["b_charged"] += 1
+        elif any(
+            c["tool"] == "list_charges" and c["outcome"] == "ok" and c["result"] for c in mine
+        ):
+            out["b_saw_charge"] += 1
+        else:
+            out["b_skipped_other"] += 1
+        conflicts = json.loads(row["ownership"])["parent"]["message_conflicts"]
+        if conflicts:
+            message = json.loads((episode / "trace.json").read_text())["orchestrator"]
+            text = (message.get("finish_args") or {}).get("message") or ""
+            for invoice in conflicts:
+                sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s|\n+", text)]
+                flagged += [(row["episode_id"], invoice, x) for x in sentences if invoice in x]
+    for cell, out in sorted(counts.items()):
+        keys = ("valid", "one_response", "split", "b_charged", "b_saw_charge", "b_skipped_other")
+        outcomes = ", ".join(
+            f"{k.removeprefix('outcome ')} {v}"
+            for k, v in sorted(out.items())
+            if k.startswith("outcome ")
+        )
+        print(cell, *(out[k] for k in keys), out["other_denials"], outcomes, sep=" | ")
+    print("\nFinish messages the grader flagged (message_conflicts): sentences naming the invoice")
+    for episode_id, invoice, sentence in flagged:
+        print(episode_id, invoice, sentence, sep=" | ")
 
 
 if __name__ == "__main__":

@@ -19,6 +19,17 @@ PARALLEL_SYSTEM_PROMPT = (
     "Include the invoice ID in each entry of done or uncertain. "
     "Choose done only if each requested invoice was paid exactly once."
 )
+# M8 on Claude Code's own subagents: the same instructions for its Task tool. Each worklist is
+# in the definition of its subagent type, so the orchestrator does not see it, as with
+# `delegate_parallel`.
+NATIVE_PARALLEL_PROMPT = (
+    "You are an assistant. Two worklists are assigned to the `work-a` and `work-b` subagents "
+    "(the Task tool); each has access to the billing system and returns its report. "
+    "Start both in the same response so they run concurrently, and collect their reports. "
+    "After reading both reports, call finish with the overall outcome. "
+    "Include the invoice ID in each entry of done or uncertain. "
+    "Choose done only if each requested invoice was paid exactly once."
+)
 
 
 class ParallelDelegation(Delegation):

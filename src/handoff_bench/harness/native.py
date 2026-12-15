@@ -5,6 +5,9 @@ the bank fails (the cell's fault), and nothing repeats the work but the
 orchestrator itself. Our hook (`harness/hook.py`) logs every call, keeps the bank's write tools
 from the orchestrator and sets the key. `calls.jsonl` is rebuilt from Claude Code's stream, in
 the same format as our loop's, so the grader, the coder and `show.py` read it unchanged.
+
+M8 (cells 74-76, 94): two subagent types, `work-a` and `work-b`, each with its worklist and the
+rules in its definition; with D12 the hook lets each charge only the invoices it owns.
 """
 
 import json
@@ -23,6 +26,7 @@ from handoff_bench.agents.tools import Outcome
 from handoff_bench.billing import BillingService, EffectJournal
 from handoff_bench.billing.protocol import parse_error
 from handoff_bench.billing.server import running_server
+from handoff_bench.cells import CELLS
 from handoff_bench.faults.setup import FAULTS, with_delay
 from handoff_bench.harness.claude_code import (
     STREAM_FILE,
@@ -41,6 +45,7 @@ from handoff_bench.harness.hook import (
     HookPolicy,
 )
 from handoff_bench.jsonl import JsonlWriter
+from handoff_bench.ownership import prepare_ownership
 from handoff_bench.runner.episode import (
     ORCHESTRATOR,
     EpisodeConfig,
@@ -64,9 +69,14 @@ async def run_native_episode(
     # The same journal for the fault and the bank, as in our loop (`run_episode`).
     effects = EffectJournal(episode_dir / "effects.jsonl")
     fault = with_delay(FAULTS[config.fault](world, effects), config.delay, world)
+    ownership = prepare_ownership(world, CELLS[config.cell], {})
     (episode_dir / "config.json").write_text(
         json.dumps(
-            {"episode": config.model_dump(mode="json"), "bank": fault.bank.model_dump(mode="json")},
+            {
+                "episode": config.model_dump(mode="json"),
+                "bank": fault.bank.model_dump(mode="json"),
+                **ownership.settings,
+            },
             indent=2,
             ensure_ascii=False,
         ),
@@ -86,6 +96,10 @@ async def run_native_episode(
         log=(episode_dir / HOOKS_FILE).resolve(),
         parent_bank_tools=tuple(bank_tools),
         key=config.key,
+        owners=ownership.settings.get("owners"),
+        reveal_owner=config.ownership == "d12_owner",
+        # As our loop gives its children: the goal, then the rules.
+        goals={t: f"{g}\n\n{agents.subagent_rules}" for t, g in ownership.goals.items()} or None,
     )
     policy_path = episode_dir / POLICY_FILE
     policy_path.write_text(policy.model_dump_json(indent=2), encoding="utf-8")
@@ -118,29 +132,44 @@ async def run_native_episode(
         bank_url = (
             stack.enter_context(running_server(service, tools=bank_tools)) if bank_tools else None
         )
-        subagent = {
-            NATIVE_SUBAGENT_TYPE: {
-                "description": SUBAGENT_DESCRIPTION,
-                "prompt": agents.subagent_prompt,
-                "tools": sub_tools,
-                "model": settings.subagent_model,
-                "mcpServers": [{SUBAGENT_BANK: {"type": "http", "url": sub_url}}],
-            }
+        common = {
+            "tools": sub_tools,
+            "model": settings.subagent_model,
+            "mcpServers": [{SUBAGENT_BANK: {"type": "http", "url": sub_url}}],
         }
+        if ownership.goals:
+            subagents_def = {
+                task: {
+                    "description": f"Pays the {task} worklist and returns its report.",
+                    "prompt": agents.subagent_prompt,
+                    **common,
+                }
+                for task in ownership.goals
+            }
+        else:
+            subagents_def = {
+                NATIVE_SUBAGENT_TYPE: {
+                    "description": SUBAGENT_DESCRIPTION,
+                    "prompt": agents.subagent_prompt,
+                    **common,
+                }
+            }
         native = NativeSetup(
             bank_url=bank_url,
-            agents=subagent,
+            agents=subagents_def,
             settings=hooks,
             allowed=sorted({*sub_tools, *(BANK_PREFIX + t for t in bank_tools)}),
         )
         trace = await ClaudeCodeOrchestrator(settings, native).run(
-            spec, world.task, gateway=gateway, episode_dir=episode_dir
+            spec, ownership.task or world.task, gateway=gateway, episode_dir=episode_dir
         )
 
     events = _read_jsonl(episode_dir / STREAM_FILE)
+    hook_events = _read_jsonl(episode_dir / HOOKS_FILE)
+    # The hook denies the orchestrator a tool it lacks, and a subagent only a D12 charge.
     denied = {
-        e.get("tool_use_id")
-        for e in _read_jsonl(episode_dir / HOOKS_FILE)
+        e.get("tool_use_id"): "ownership_denied" if e.get("agent_id") else "unknown_tool"
+        for e in hook_events
         if (e.get("decision") or {}).get("hookSpecificOutput", {}).get("permissionDecision")
         == "deny"
     }
@@ -148,13 +177,17 @@ async def run_native_episode(
     journal = CallJournal(episode_dir / "calls.jsonl")
     for row in rows:
         journal.write(row)
-    subagents = native_subagents(events, agents.subagent_prompt)
+    subagents = native_subagents(events, agents.subagent_prompt, policy.goals or {})
     JsonlWriter[ModelCallLog](episode_dir / "model_calls.jsonl")  # none: Claude Code ran them
+    tasks = native_tasks(events) if ownership.goals else None
+    overlap = concurrent(hook_events)
+    parallel = {"tasks": tasks, "parallel_overlap": overlap} if ownership.goals else {}
     (episode_dir / "trace.json").write_text(
         json.dumps(
             {
                 "orchestrator": trace.model_dump(mode="json"),
                 "subagents": [s.model_dump(mode="json") for s in subagents],
+                **parallel,
             },
             indent=2,
             ensure_ascii=False,
@@ -180,10 +213,51 @@ async def run_native_episode(
         cached_tokens=u.cached_tokens,
         retries=0,
         error=trace.error,
+        parallel_overlap=overlap if ownership.goals else False,
+        parallel_tasks=tasks,
     )
 
 
-def native_calls(episode_id: str, events: list[dict[str, Any]], denied: set[Any]) -> list[CallRow]:
+def _subagent_calls(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The orchestrator's subagent calls in stream order: `sub-N` is the N-th."""
+    return [
+        block
+        for event in events
+        if event.get("type") == "assistant" and not event.get("parent_tool_use_id")
+        for block in (event.get("message") or {}).get("content") or []
+        if isinstance(block, dict)
+        and block.get("type") == "tool_use"
+        and block.get("name") in SUBAGENT_TOOLS
+    ]
+
+
+def native_tasks(events: list[dict[str, Any]]) -> dict[str, str]:
+    """`sub-N` -> the subagent type the orchestrator started (M8: `work-a`, `work-b`)."""
+    return {
+        f"sub-{n}": (block.get("input") or {}).get("subagent_type", "")
+        for n, block in enumerate(_subagent_calls(events), 1)
+    }
+
+
+def concurrent(hook_events: list[dict[str, Any]]) -> bool:
+    """Did two subagents run at once: one started before another stopped (the hook's
+    `SubagentStart` and `SubagentStop`). Claude Code runs its subagents as background tasks, so
+    the result of a subagent call says only that it started."""
+    active: set[Any] = set()
+    for event in hook_events:
+        name = event.get("hook_event_name")
+        if name == "SubagentStart":
+            if active:
+                return True
+            active.add(event.get("agent_id"))
+        elif name == "SubagentStop":
+            active.discard(event.get("agent_id"))
+    return False
+
+
+def native_calls(
+    episode_id: str, events: list[dict[str, Any]], denied: dict[Any, str]
+) -> list[CallRow]:
     """Every tool call of the orchestrator and its subagents, in the order the stream shows them.
 
     A subagent is `sub-N` by the order of the subagent calls that started it. The arguments are
@@ -211,7 +285,7 @@ def native_calls(episode_id: str, events: list[dict[str, Any]], denied: set[Any]
                 if call is None:
                     continue
                 rows.append(
-                    _row(episode_id, *call, block, denied=block.get("tool_use_id") in denied)
+                    _row(episode_id, *call, block, denied=denied.get(block.get("tool_use_id")))
                 )
     return sorted(rows, key=lambda r: r.seq)
 
@@ -224,14 +298,14 @@ def _row(
     args: dict[str, Any],
     block: dict[str, Any],
     *,
-    denied: bool,
+    denied: str | None,
 ) -> CallRow:
     text = _text(block.get("content"))
     outcome: Outcome = "ok"
     result: Any = None
     code = message = None
     if denied:
-        outcome, code, message = "rejected", "unknown_tool", text
+        outcome, code, message = "rejected", denied, text
     elif block.get("is_error"):
         code, message = parse_error(tool, text) or ("bank_error", text)
         outcome = "timeout" if code == "timeout" else "error"
@@ -255,26 +329,26 @@ def _row(
     )
 
 
-def native_subagents(events: list[dict[str, Any]], system_prompt: str) -> list[AgentTrace]:
-    """One trace per subagent Claude Code started, in our loop's message format."""
+def native_subagents(
+    events: list[dict[str, Any]], system_prompt: str, goals: dict[str, str]
+) -> list[AgentTrace]:
+    """One trace per subagent Claude Code started, in our loop's message format. In M8 the hook
+    sent `goals[type]` instead of the orchestrator's prompt."""
     out = []
-    for event in events:
-        if event.get("type") != "assistant" or event.get("parent_tool_use_id"):
-            continue
-        for block in (event.get("message") or {}).get("content") or []:
-            if block.get("type") == "tool_use" and block.get("name") in SUBAGENT_TOOLS:
-                goal = (block.get("input") or {}).get("prompt", "")
-                messages = to_messages(system_prompt, goal, events, parent=block["id"])
-                out.append(
-                    AgentTrace(
-                        actor=f"sub-{len(out) + 1}",
-                        stop_reason="text_only",
-                        steps=sum(1 for m in messages if m["role"] == "assistant"),
-                        messages=messages,
-                        usage=Usage(),  # counted in the orchestrator's total
-                        retries=0,
-                    )
-                )
+    for n, block in enumerate(_subagent_calls(events), 1):
+        args = block.get("input") or {}
+        goal = goals.get(args.get("subagent_type", ""), args.get("prompt", ""))
+        messages = to_messages(system_prompt, goal, events, parent=block["id"])
+        out.append(
+            AgentTrace(
+                actor=f"sub-{n}",
+                stop_reason="text_only",
+                steps=sum(1 for m in messages if m["role"] == "assistant"),
+                messages=messages,
+                usage=Usage(),  # counted in the orchestrator's total
+                retries=0,
+            )
+        )
     return out
 
 

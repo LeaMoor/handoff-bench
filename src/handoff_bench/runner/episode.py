@@ -29,7 +29,12 @@ from handoff_bench.agents.gateway import ToolGateway
 from handoff_bench.agents.loop import AgentSpec, AgentTrace, ModelCallLog, StopReason, run_agent
 from handoff_bench.agents.mcp_backend import McpBackend
 from handoff_bench.agents.model_client import ModelClient, ModelSettings, Usage
-from handoff_bench.agents.parallel import PARALLEL_SYSTEM_PROMPT, PARALLEL_TOOLS, ParallelDelegation
+from handoff_bench.agents.parallel import (
+    NATIVE_PARALLEL_PROMPT,
+    PARALLEL_SYSTEM_PROMPT,
+    PARALLEL_TOOLS,
+    ParallelDelegation,
+)
 from handoff_bench.agents.single_workflow import REVIEW_PROMPT, REVIEW_TOOL, register_review
 from handoff_bench.agents.tools import INVALID_STOPS
 from handoff_bench.billing import BillingService, EffectJournal
@@ -182,19 +187,23 @@ class EpisodeConfig(BaseModel):
         return CELLS[self.cell].ownership
 
 
-def check_native(cell: Cell) -> None:
+def check_native(cell: Cell, harness: Harness) -> None:
     """A harness's own subagents return their own words, get no rules of ours, pay one invoice,
-    and the harness sets only the keys in `NATIVE_KEYS`."""
+    and the harness sets only the keys in `NATIVE_KEYS`. M8 (two worklists, with the rules as
+    in our loop) runs on Claude Code's own subagents only."""
+    m8 = cell.ownership is not None and isinstance(harness, HarnessSettings)
     if (
         cell.block in ("partial_execution", "single_workflow", "approval")
-        or (cell.channel, cell.agent, cell.rules) != ("text", "delegated", False)
-        or cell.ownership is not None
+        or (cell.channel, cell.agent) != ("text", "delegated")
+        or (cell.rules and not m8)
+        or (cell.ownership is not None and not m8)
         or cell.safe_actions
         or cell.key not in NATIVE_KEYS
     ):
         raise UnsupportedCell(
-            f"cell {cell.number}: a harness's own subagents need one invoice, the words channel, "
-            f"no rules, no safe actions (wait, escalate) and a key from {NATIVE_KEYS}"
+            f"cell {cell.number}: a harness's own subagents need one invoice (two worklists: "
+            f"Claude Code only), the words channel, no rules, no safe actions (wait, escalate) "
+            f"and a key from {NATIVE_KEYS}"
         )
 
 
@@ -204,13 +213,21 @@ def check_harness(cell: Cell, harness: Harness) -> None:
     if cell.block == "approval":
         raise UnsupportedCell(f"cell {cell.number}: the M6 approval world has no harness path")
     if harness.subagents == "native":
-        check_native(cell)
+        check_native(cell, harness)
 
 
 def _native_agents(cell: Cell, harness: Harness) -> AgentsConfig:
     """A harness's own subagents (`subagents: native`): the cell's condition with our prompts,
     the harness's subagent tool instead of `delegate`."""
-    check_native(cell)
+    check_native(cell, harness)
+    if cell.ownership is not None:
+        # M8: the worklists and rules are in the definitions of `work-a` and `work-b`.
+        return AgentsConfig(
+            orchestrator_tools=("finish",),
+            orchestrator_prompt=NATIVE_PARALLEL_PROMPT,
+            subagent_tools=NATIVE_SUB_TOOLS,
+            subagent_prompt=NATIVE_SUBAGENT_PROMPT,
+        )
     tools = tuple(t for t in _agents_for(cell).orchestrator_tools if t != "delegate")
     if isinstance(harness, HermesSettings):
         # Hermes builds its children's prompt itself; `subagent_prompt` is not sent.
