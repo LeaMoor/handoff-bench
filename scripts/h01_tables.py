@@ -32,7 +32,9 @@ def inspect(run: Path, row: dict) -> dict:
     )
     if applied and policy != "natural":
         children = trace.get("subagents", [])
-        if not children or children[0]["messages"][1].get("content") != override["goal"]:
+        messages = children[0]["messages"] if children else []
+        first_user = next((m.get("content") for m in messages if m.get("role") == "user"), None)
+        if first_user != override["goal"]:
             raise ValueError(
                 f"{ep}: actual first child goal does not match the recorded intervention"
             )

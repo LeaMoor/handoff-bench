@@ -1,3 +1,16 @@
+## 2026-12-24 · H01 on Hermes: first native child only
+
+**Decision.** For H01 cells on Hermes, use the native pre-tool hook to replace the first
+single-task `delegate_task` goal before the child starts, while recording the original task.
+Remove that first task's optional context and output schema so they cannot silently supply
+additional retry instructions. Later tasks are left intact. If the parent's first spawn has
+multiple tasks or an unsupported shape, do not intervene; log it as not applied and retain
+it in end-to-end denominators. Other cells and harnesses are unchanged.
+
+**Rationale.** The stand's `delegate` hook does not control Hermes' own native children.
+The child task and parent behavior still differ across harnesses, so comparisons are
+exploratory and cannot attribute differences to the harness alone.
+
 ## 2026-12-24 · H01 first delegated goal and retry policy
 
 **Decision.** Add cells 119–124 as copies of 24/25: long-delay lost and committed timeouts,

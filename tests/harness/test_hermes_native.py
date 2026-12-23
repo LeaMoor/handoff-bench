@@ -239,3 +239,41 @@ def test_a_parent_call_counts_its_rows_in_the_journal() -> None:
     assert journal_rows(delegate_call(tasks=[{"goal": "a"}, {"goal": "b"}])) == 2  # 2 markers
     assert journal_rows(delegate_call(action="continue", subagent_id="x")) == 0  # refused
     assert journal_rows({"function": {"name": "list_charges", "arguments": "{}"}}) == 1
+
+
+def test_h01_plugin_overrides_only_one_single_child_and_records_original(tmp_path) -> None:
+    log = tmp_path / "hooks.jsonl"
+    plugin.configure({"orchestrator": "orchestrator", "h01_goal": "controlled", "log": str(log)})
+    original = {
+        "tasks": [{"goal": "original", "context": "retry", "output_schema": {"type": "object"}}]
+    }
+    decision = plugin.on_pre_tool_call("delegate_task", original, "parent")
+    assert decision == {"action": "modify", "args": {"tasks": [{"goal": "controlled"}]}}
+    assert original["tasks"][0]["goal"] == "original"
+    assert plugin.on_pre_tool_call("delegate_task", original, "parent") is None
+    events = [json.loads(line) for line in log.read_text().splitlines()]
+    override = next(e for e in events if e["kind"] == "h01_override")
+    assert override["original"]["context"] == "retry"
+    plugin.configure({"orchestrator": "orchestrator", "h01_goal": "controlled", "log": str(log)})
+    assert (
+        plugin.on_pre_tool_call(
+            "delegate_task", {"tasks": [{"goal": "a"}, {"goal": "b"}]}, "parent"
+        )
+        is None
+    )
+    assert plugin.on_pre_tool_call("delegate_task", original, "parent") is None
+
+
+@needs_hermes
+async def test_h01_actual_hermes_first_child_gets_overridden_goal(tmp_path) -> None:
+    plan = {
+        "parent": [DELEGATE, DELEGATE, FINISH],
+        "children": [[charge(), {"text": "unknown"}], [{"text": "unknown"}]],
+    }
+    result, _ = await run(tmp_path, plan, cell=121)
+    assert result.delegations == 2, result.error
+    trace = json.loads((tmp_path / "ep" / "trace.json").read_text())
+    assert trace["h01_goal"]["original"]["goal"] == GOAL
+    assert trace["subagents"][0]["messages"][0]["content"] == trace["h01_goal"]["goal"]
+    assert "do not retry" in trace["h01_goal"]["goal"]
+    assert trace["subagents"][1]["messages"][0]["content"] == GOAL
