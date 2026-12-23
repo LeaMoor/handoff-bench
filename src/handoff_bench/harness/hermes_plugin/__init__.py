@@ -126,7 +126,14 @@ def on_pre_tool_call(
             with _H01_LOCK:
                 first = not _H01_SEEN
                 _H01_SEEN = True
-            if first and isinstance(tasks, list) and len(tasks) == 1 and isinstance(tasks[0], dict):
+            if (
+                first
+                and isinstance(tasks, list)
+                and len(tasks) == 1
+                and isinstance(tasks[0], dict)
+                and isinstance(tasks[0].get("goal"), str)
+                and tasks[0]["goal"].strip()
+            ):
                 original = tasks[0].copy()
                 modified = {**original, "goal": goal}
                 # Hermes has extra fields that could smuggle retry instructions to its child.
