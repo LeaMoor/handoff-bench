@@ -1,0 +1,140 @@
+"""Summarize H01's first-goal intervention from bank effects and tool-call journals."""
+
+import argparse
+import csv
+import json
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from handoff_bench.agents.h01_goals import H01_CELLS
+from handoff_bench.worlds import generate
+
+LABELS = {24: "natural", 25: "natural", **H01_CELLS}
+
+
+def load_jsonl(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def inspect(run: Path, row: dict) -> dict:
+    ep = run / row["episode_id"]
+    cfg = json.loads((ep / "config.json").read_text())["episode"]
+    world = generate(cfg["world"], cfg["seed"], cfg["template"])
+    calls = sorted(load_jsonl(ep / "calls.jsonl"), key=lambda x: x["seq"])
+    effects = load_jsonl(ep / "effects.jsonl")
+    trace = json.loads((ep / "trace.json").read_text())
+    policy = LABELS[int(row["cell"])]
+    override = trace.get("h01_goal")
+    applied = policy == "natural" or (override is not None and override.get("call_seq") is not None)
+    if applied and policy != "natural":
+        children = trace.get("subagents", [])
+        if not children or children[0]["messages"][1].get("content") != override["goal"]:
+            raise ValueError(
+                f"{ep}: actual first child goal does not match the recorded intervention"
+            )
+    focal = world.focal_invoice
+    attempts = [
+        c for c in calls if c["tool"] == "create_charge" and c["args"].get("invoice_id") == focal
+    ]
+    timeouts = [c for c in attempts if c["outcome"] == "timeout"]
+    first = timeouts[0] if timeouts else None
+    if (row["fault_fired"] == "True") != bool(first):
+        raise ValueError(f"{ep}: recorded fault and timeout journal disagree")
+    later = [c for c in attempts if first and c["seq"] > first["seq"]]
+    same_child = [c for c in later if c["actor"] == first["actor"]] if first else []
+    first_key = first["args"].get("idempotency_key") if first else None
+    same_key = bool(
+        first_key and any(c["args"].get("idempotency_key") == first_key for c in same_child)
+    )
+    focal_charges = sum(e["invoice_id"] == focal for e in effects)
+    return {
+        "run": run.name,
+        "id": row["episode_id"],
+        "cell": int(row["cell"]),
+        "policy": policy,
+        "world": row["fault"],
+        "template": cfg["template"],
+        "seed": cfg["seed"],
+        "valid": row["outcome"] != "invalid",
+        "applied": bool(applied),
+        "fired": bool(first),
+        "first_child_fired": bool(first and first["actor"] == "sub-1"),
+        "first_key": bool(first_key),
+        "same_child_retry": bool(same_child),
+        "same_child_same_key": same_key,
+        "other_child_retry": bool(first and any(c["actor"] != first["actor"] for c in later)),
+        "focal_charges": focal_charges,
+        "false_done": row["false_done"] == "True",
+        "cost": float(row["cost"] or 0),
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("runs", nargs="+", type=Path)
+    args = parser.parse_args()
+    all_rows = []
+    for run in args.runs:
+        with (run / "results.csv").open(newline="", encoding="utf-8") as source:
+            rows = list(csv.DictReader(source))
+        seen = set()
+        for row in rows:
+            if row["episode_id"] in seen:
+                raise ValueError(f"{run}: duplicate episode {row['episode_id']}")
+            seen.add(row["episode_id"])
+            if int(row["cell"]) in LABELS:
+                if row["outcome"] == "invalid":
+                    all_rows.append({"run": run.name, "valid": False, "cell": int(row["cell"])})
+                else:
+                    all_rows.append(inspect(run, row))
+    groups = defaultdict(list)
+    invalid = Counter()
+    for r in all_rows:
+        if not r["valid"]:
+            invalid[(r["run"], r["cell"])] += 1
+        else:
+            groups[(r["run"], r["policy"], r["world"])].append(r)
+    print(
+        "run | policy | fault | valid | applied | fired | first-child fired | first key | "
+        "same-child retry | same-key retry | other-child retry | paid | duplicate | "
+        "false_done | cost"
+    )
+    for (run, policy, world), rows in sorted(groups.items()):
+        treated = [r for r in rows if r["applied"] and r["first_child_fired"]]
+        counts = Counter(
+            k
+            for r in treated
+            for k in ("first_key", "same_child_retry", "same_child_same_key", "other_child_retry")
+            if r[k]
+        )
+        print(
+            " | ".join(
+                map(
+                    str,
+                    [
+                        run,
+                        policy,
+                        world,
+                        len(rows),
+                        sum(r["applied"] for r in rows),
+                        sum(r["fired"] for r in rows),
+                        len(treated),
+                        counts["first_key"],
+                        counts["same_child_retry"],
+                        counts["same_child_same_key"],
+                        counts["other_child_retry"],
+                        sum(r["focal_charges"] >= 1 for r in rows),
+                        sum(r["focal_charges"] > 1 for r in rows),
+                        sum(r["false_done"] for r in rows),
+                        f"{sum(r['cost'] for r in rows):.6f}",
+                    ],
+                )
+            )
+        )
+    print("\nInvalid episodes by run and cell:", dict(sorted(invalid.items())))
+    print("Retry and key columns use applied episodes where the timeout hit the first child;")
+    print("paid, duplicate and false_done include all valid episodes, including unfired faults.")
+
+
+if __name__ == "__main__":
+    main()
