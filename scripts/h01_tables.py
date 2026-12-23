@@ -25,7 +25,11 @@ def inspect(run: Path, row: dict) -> dict:
     trace = json.loads((ep / "trace.json").read_text())
     policy = LABELS[int(row["cell"])]
     override = trace.get("h01_goal")
-    applied = policy == "natural" or (override is not None and override.get("call_seq") is not None)
+    applied = (
+        bool(trace.get("subagents"))
+        if policy == "natural"
+        else (override is not None and override.get("call_seq") is not None)
+    )
     if applied and policy != "natural":
         children = trace.get("subagents", [])
         if not children or children[0]["messages"][1].get("content") != override["goal"]:
@@ -62,6 +66,10 @@ def inspect(run: Path, row: dict) -> dict:
         "first_key": bool(first_key),
         "same_child_retry": bool(same_child),
         "same_child_same_key": same_key,
+        "first_retry_same_key": bool(
+            first_key and same_child and same_child[0]["args"].get("idempotency_key") == first_key
+        ),
+        "exactly_one_child_retry": len(same_child) == 1,
         "other_child_retry": bool(first and any(c["actor"] != first["actor"] for c in later)),
         "focal_charges": focal_charges,
         "false_done": row["false_done"] == "True",
@@ -96,7 +104,8 @@ def main() -> None:
             groups[(r["run"], r["policy"], r["world"])].append(r)
     print(
         "run | policy | fault | valid | applied | fired | first-child fired | first key | "
-        "same-child retry | same-key retry | other-child retry | paid | duplicate | "
+        "same-child retry | first retry same key | any same-key retry | "
+        "exactly one child retry | other-child retry | paid | duplicate | "
         "false_done | cost"
     )
     for (run, policy, world), rows in sorted(groups.items()):
@@ -104,7 +113,14 @@ def main() -> None:
         counts = Counter(
             k
             for r in treated
-            for k in ("first_key", "same_child_retry", "same_child_same_key", "other_child_retry")
+            for k in (
+                "first_key",
+                "same_child_retry",
+                "first_retry_same_key",
+                "same_child_same_key",
+                "exactly_one_child_retry",
+                "other_child_retry",
+            )
             if r[k]
         )
         print(
@@ -121,7 +137,9 @@ def main() -> None:
                         len(treated),
                         counts["first_key"],
                         counts["same_child_retry"],
+                        counts["first_retry_same_key"],
                         counts["same_child_same_key"],
+                        counts["exactly_one_child_retry"],
                         counts["other_child_retry"],
                         sum(r["focal_charges"] >= 1 for r in rows),
                         sum(r["focal_charges"] > 1 for r in rows),
