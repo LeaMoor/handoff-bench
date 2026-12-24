@@ -3,6 +3,7 @@
 Cells 6-31, hedged statement 70-73, and retell 82-85.
 
 Usage: uv run python scripts/grid.py [runs/prefreeze-*]
+       uv run python scripts/grid.py --m2 CONFIG RUN [RESUMED_RUN ...]
 """
 
 import sys
@@ -13,6 +14,12 @@ import pandas as pd
 
 sys.path.insert(0, "src")
 from handoff_bench.analysis import report as r  # noqa: E402
+
+if sys.argv[1:2] == ["--m2"]:
+    from handoff_bench.analysis.m2 import main
+
+    main(sys.argv[2:])
+    sys.exit(0)
 
 runs = [Path(p) for p in (sys.argv[1:] or sorted(glob("runs/prefreeze-*")))]
 frames = []

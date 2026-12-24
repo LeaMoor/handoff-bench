@@ -1,0 +1,9 @@
+model:
+  model: deepseek/deepseek-v4.1-flash-1017
+  provider: deepseek
+run_id: pilot-m2-ds
+cells: [33, 35, 25, 29]
+templates: [6, 7]
+seeds: [4]
+parallel: 1
+budget_usd: 0.10
