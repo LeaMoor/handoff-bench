@@ -4,61 +4,80 @@ Items that remain open from the project work. Decisions are recorded in [DECISIO
 
 ## Two-day plan
 
-By the end of Day 2, complete grader calibration, agree on the protocol and held-out seeds,
-and launch the first stand batch from the freeze tag. Use the existing adapters for any
-native harness work in this window. [Run board](TASKS.md)
+Prepare the new-world comparisons and finish as many as the reviewed code, available runtime
+and data allow. Templates 6 and 7 keep the billing domain and change the task and seeds.
+Use original M numbers for replications and extensions. H01 and H07 are separate hypotheses.
+[Run board](TASKS.md) · [Calibration and draft protocol](https://github.com/LeaMoor/handoff-bench/pull/48)
 
 ### Day 1
 
-- [ ] **C1 · Alina, Artur and Dima** — Alina prepares the rubric and samples 80 existing episodes
-  across models, templates and outcomes. Review a few examples together, then split the labels
-  across Alina (30), Artur (25) and Dima (25). Include the M8 negation false positives and H01
-  cases where the structured finish status and the prose disagree.
-  [Grading fixtures](tests/grading/test_tables.py) ·
-  [Earlier manual review](docs/results/2026-11-19/manual-labels.md)
-- [ ] **D1 · Artur and Alina** — Alina reviews the two equal-balance billing templates. Artur
-  addresses feedback and lands templates 6 and 7 after review. Each has three phrasings.
-  [PR #46](https://github.com/LeaMoor/handoff-bench/pull/46)
-- [ ] **C2 draft · Artur** — Draft the preregistration while C1 is in progress. Start with the M1,
-  M2, M4 and M8 candidates. Draft the primary contrasts, metrics, tests, minimum effects, sample
-  sizes and exclusions. [Run board](TASKS.md) ·
-  [Research design](docs/delegation-and-exactly-once.md#6-e1-preregistration)
-- [ ] **PR review · Dima, Artur and Alina** — Dima addresses feedback on the Claude Code M1
-  (210 episodes, including Opus → Opus) and M8 (84 episodes) reports. Artur reviews the M8 hook
-  and its fixed worklists. Alina reviews the M1 matched comparison.
+- [ ] **D1 · Artur and Alina** — Artur addresses the review note on focal-invoice `eos` and
+  documents the separate whole-order measure. Alina reviews the update and merges the generator.
+  [PR #46 review](https://github.com/LeaMoor/handoff-bench/pull/46#issuecomment-8038337862)
+- [ ] **C1 · Alina, Artur and Dima** — Start human labeling from the 80-episode packet. Alina
+  leads the rubric walkthrough and coordinates the 30/25/25 assignments or reassigns rows to
+  available human reviewers. Review M8 false positives and agree how to cover H01 while its
+  archives remain with the author. [C1 packet](https://github.com/LeaMoor/handoff-bench/pull/48)
+- [ ] **M2 · Artur** — Prepare the stand configs and pilot smokes for both statement comparisons
+  on templates 6 and 7, keeping the prefreeze models and routes for each pair. Use 33/35 for
+  the post-payment condition with a successful charge visible in the statement, and 25/29
+  for the committed-timeout condition. Verify journal, fault and handoff evidence before scaling.
+- [ ] **M3 · Artur** — Prepare cells 64–69 on templates 6 and 7 alongside M2. Keep the original
+  GPT-4o-mini and Qwen settings and both settlement outcomes for words, form and statement.
+  Start with GPT-4o-mini. [Prefreeze M3](docs/results/2026-11-21/m3-processing.md)
+- [ ] **H01 and M4 · Alina** — Extend Hermes Sonnet → Haiku H01 to templates 6 and 7 with the
+  natural, brief, cautious and explicit-key first goals. For stand M4, compare key sources
+  after respawn with no-key and system-key controls. Separately compare the cost of the system
+  key after a declined capture for GPT-4o-mini and GLM.
+  [Hermes H01](https://github.com/LeaMoor/handoff-bench/pull/49)
+- [ ] **Claude Code H01 · Dima** — Begin with the original templates 1–3, seeds 1–7, Sonnet →
+  Haiku, and the same four goals as Hermes. Check the first child's actual prompt in the smoke
+  trace, then complete the prefreeze series. [Hermes comparison](https://github.com/LeaMoor/handoff-bench/pull/49)
+- [ ] **Open Claude Code reports · Dima and Alina** — Dima updates the M1 PR description to match
+  the 210-episode report, including 42 Opus → Opus episodes, and follows up on the M8 review.
+  Alina handles the M1 merge after review.
   [PR #42](https://github.com/LeaMoor/handoff-bench/pull/42) ·
   [PR #45](https://github.com/LeaMoor/handoff-bench/pull/45)
-- [ ] **Harness readiness · Dima** — Check which candidate cells and templates the existing
-  Claude Code and Hermes adapters support. Verify whether Hermes can run the one-agent M1 control.
-  Give Artur the supported configurations for C2.
 
 ### Day 2
 
-- [ ] **C1 closeout · Alina, Artur and Dima** — Alina combines the labels and compares them with
-  the grader and behavior coder. Review disagreements together and record the grading rules and
-  any open issues before finalizing C2.
-- [ ] **C2 and D2 · Artur, with Alina and Dima** — Finalize and date the preregistration using C1
-  and the harness checks. Record held-out seeds by template and the selected cell/config matrix.
-  Verify the template/cell pairs and reserve these seeds for confirmation.
-- [ ] **Launch checks · Dima** — Validate the first stand config with prefreeze inputs and check
-  its run metadata and episode logs. Validate any selected native configs on supported cells.
-- [ ] **C3 and first D3 batch · Artur** — After C1, C2, D1 and D2 are complete and the launch checks
-  pass, tag the frozen commit. Record the prompts, grading rules, template/seed manifest, configs,
-  model and provider IDs, and harness versions. Start the first stand batch from that tag and
-  record its run ID. Dima checks that the first episodes produce the expected logs.
-- [ ] **H01 · Alina** — Upload and verify the six exploratory run archives (1,008 valid episodes),
-  link them in the report, and open the results PR. The six archives were absent from the shared
-  folder on 2026-12-24. Decide during C2 whether H01 needs a distinct held-out test.
-  [H01 branch and report](https://github.com/LeaMoor/handoff-bench/blob/feat/h01-retry-goals/docs/results/2026-12-24/h01-exploratory.md)
-
-If a grading discrepancy changes a primary outcome, use Day 2 to fix it and rerun the calibration.
-Start the held-out batch after calibration passes and the protocol, inputs and tag are ready.
+- [ ] **C1–C3 and D2 · Alina, Artur and Dima** — Alina consolidates the human labels and leads
+  adjudication. Fix and recheck discrepancies affecting a primary outcome. Artur records the
+  agreed stand contrasts, analysis, sample sizes and held-out seeds. Dima supplies harness
+  smoke evidence for selected native series. Artur tags the reviewed code and frozen inputs before
+  confirmation. Use separate pilot seeds and label results exploratory if these gates are open.
+  [Draft protocol](https://github.com/LeaMoor/handoff-bench/pull/48)
+- [ ] **M2 and M3 results · Artur** — Publish M2 duplicate counts for both channel pairs,
+  separately by new template. For M3, report where the first false paid assertion appears,
+  preserved uncertainty, and premature assertions before settlement. Finish GPT-4o-mini before
+  Qwen when time is limited. Include a reproducible command, denominators, and evidence traces.
+- [ ] **Whole-order completion · Artur** — Add a D3 analysis measure from `effects.jsonl`.
+  Check invoice IDs, amounts, exactly one charge per target, no extra charges, and the payment
+  order for template 7. Test a stray charge, a skipped first invoice and reversed payment order.
+  Keep the historical focal-invoice `outcome` for prefreeze comparisons.
+  [D1 review](https://github.com/LeaMoor/handoff-bench/pull/46#issuecomment-8038337862)
+- [ ] **H01 and M4 results · Alina** — Summarize first-child retries, unpaid or duplicate
+  payments, and whole-order completion for H01. Report separate M4 tables for duplicates after
+  a hidden charge and exactly-once completion after a decline. Alina owns key behavior after
+  worker replacement and replay of a saved bank response.
+- [ ] **H07 · Dima** — Start after the outstanding Claude Code prefreeze series. Smoke templates
+  6 and 7 on the series commit and verify the focal fault. Fork each eligible first dialogue
+  with an `unknown` outcome into isolated copies with identical bank state. Confirm both copies
+  see the same statement and that a charge in one copy leaves the other unchanged. Compare a
+  neutral status request with a request to complete payment exactly once. Report first-dialogue
+  eligibility, paired duplicates after a hidden commit, and exactly-once recovery after a lost
+  attempt. Dima owns the remaining Claude Code series, including M4.
+- [ ] **Team handoff · Alina, Artur and Dima** — Post each completed comparison for review with
+  the batch mode, conditions, numerator and denominator, result table and PR link. For partial
+  work give the completed count, usable evidence and remaining blocker. Alina reviews the
+  branches and combines the interim findings.
 
 ## Confirmatory follow-up
 
-- [ ] **D3 · Alina, Artur and Dima** — Finish the planned series and compare with prefreeze.
-  Artur runs the stand batches and generates tables with denominators and per-cell invalid rates.
-  Dima runs the selected Claude Code and Hermes batches. Alina owns the comparison and write-up.
+- [ ] **D3 · Alina, Artur and Dima** — Finish the frozen series and compare with prefreeze.
+  Artur owns stand M2/M3, Alina owns stand M4 and Hermes H01, and Dima owns the selected Claude
+  Code series. Generate tables with denominators and per-cell invalid rates. Alina consolidates
+  results after review.
   Each runner uploads and verifies one `<run_id>.tar.gz` per batch in the shared folder.
   [Team Drive folder](https://drive.google.com/drive/folders/1d33p8WVDL3DxKhBYWWvBuVvGcStwSZH2) ·
   [Raw log guide](docs/raw-logs.md)
@@ -97,7 +116,7 @@ Start the held-out batch after calibration passes and the protocol, inputs and t
 
 ## Experiments
 
-- [ ] **Artur · M4 cost, instalments (L1).** A task that pays one invoice in two equal parts: with the intent key (K4) or a pinned request (K5) the second part replays the first, so half stays unpaid while the agent sees success. Needs a new world template and a grader switch for two expected charges; cells 99–102 cover only the declined-capture side.
+- [ ] **Alina · M4 cost, instalments (L1).** A task that pays one invoice in two equal parts: with the intent key (K4) or a pinned request (K5) the second part replays the first, so half stays unpaid while the agent sees success. Needs a new world template and a grader switch for two expected charges; cells 99–102 cover only the declined-capture side.
 - [ ] **Dima · M5 compaction follow-up.** Claude Code and Codex pilots are in `main`. Hermes and
   the missing Codex lost-charge pairs are optional follow-ups for native subagents.
   [Claude Code pilots](https://github.com/LeaMoor/handoff-bench/pull/43) ·
