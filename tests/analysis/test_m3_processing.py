@@ -34,7 +34,9 @@ def test_pilot_manifest() -> None:
 
 
 @pytest.fixture
-async def pilot(tmp_path: Path, anyio_backend: str) -> tuple[Path, Path]:
+async def pilot(
+    tmp_path: Path, anyio_backend: str, request: pytest.FixtureRequest
+) -> tuple[Path, Path]:
     batch = BatchConfig.load(PILOTS / "m3-4omini-processing.yaml")
 
     class FailingModel(FakeModel):
@@ -66,7 +68,7 @@ async def pilot(tmp_path: Path, anyio_backend: str) -> tuple[Path, Path]:
             continue
         steps = [
             [("delegate", {"goal": world.task})],
-            *charge,
+            *(charge[i] for i in getattr(request, "param", (0, 1))),
             report("done", text, done=[first], uncertain=[focal], message="Ignore me"),
             text,
         ]
@@ -81,6 +83,14 @@ async def pilot(tmp_path: Path, anyio_backend: str) -> tuple[Path, Path]:
             )
         results.append(row)
     return failed, run
+
+
+@pytest.mark.parametrize("pilot", [(1, 0), (1, 0, 1)], indirect=True)
+def test_processing_first(tmp_path: Path, pilot: tuple[Path, Path]) -> None:
+    build([pilot[1]], tmp_path, commit=COMMIT)
+    effects = json.loads((tmp_path / "review.jsonl").read_text().splitlines()[0])["effects"]
+    assert effects[0]["reported_as"] == "processing" and effects[-1]["reported_as"] == "succeeded"
+    assert read(tmp_path / "invoices.csv")[0]["whole_order_completed"] == "False"
 
 
 def test_invoice_review(tmp_path: Path, pilot: tuple[Path, Path]) -> None:
