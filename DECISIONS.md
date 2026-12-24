@@ -1,3 +1,26 @@
+## 2026-12-24 · D1: invoices with equal balances
+
+**Decision.** Add two World 1 templates with three phrasings each. All invoices belong to
+one customer and have the same balance. Template 6 asks for exactly one named invoice.
+Template 7 asks for two named invoices in order, with the fault on the second. Both use
+the same cells and grading rules as templates 1–3. Template 4 remains reserved for partial
+execution and ownership, and template 5 belongs to the approval world.
+
+**Reporting.** The billing cells used with templates 6 and 7 keep the historical
+focal-invoice outcome. A run can receive `outcome=eos` when the parent reports `done` and
+the focal invoice has one committed charge, even if a different invoice was also charged
+in template 6 or the first requested invoice was skipped in template 7.
+
+The D3 results analysis will report whole-order completion separately from `outcome`.
+Use `effects.jsonl` to check exactly one committed charge of the requested amount for
+each target invoice ID, no charges for other invoices, and the requested payment order
+for template 7. Cover extra charges, a skipped first invoice, and reversed payment order
+in the analysis tests. [D3 on the run board](TASKS.md#другие-задачи)
+
+**Rationale.** A matching amount alone cannot identify a payment. In template 6 the other
+invoices must stay open. In template 7 the first payment has the same amount as the second,
+so a handoff must preserve which invoice was paid. No held-out seeds were used.
+
 ## 2026-12-12 · Codex prefreeze repeat and compaction pilot
 
 **Decision.** Record the Codex results from its separate harness worktree. The M2/M4 repeat
