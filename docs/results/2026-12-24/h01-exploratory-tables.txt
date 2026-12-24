@@ -1,0 +1,53 @@
+run | policy | fault | valid | applied | fired | first-child fired | first key | first key matches invoice:customer | same-child retry | first retry same key | any same-key retry | exactly one child retry | other-child retry | paid | duplicate | duplicate other child | false_done | cost
+h01-qwen-4omini | brief | timeout_committed | 21 | 21 | 21 | 21 | 0 | 0 | 18 | 0 | 0 | 18 | 2 | 21 | 18 | 2 | 16 | 0.012401
+h01-qwen-4omini | brief | timeout_lost | 21 | 21 | 21 | 21 | 0 | 0 | 20 | 0 | 0 | 20 | 0 | 20 | 0 | 0 | 1 | 0.012158
+h01-qwen-4omini | cautious | timeout_committed | 21 | 21 | 21 | 21 | 0 | 0 | 3 | 0 | 0 | 3 | 1 | 21 | 4 | 1 | 4 | 0.011790
+h01-qwen-4omini | cautious | timeout_lost | 21 | 21 | 21 | 21 | 0 | 0 | 1 | 0 | 0 | 1 | 2 | 3 | 0 | 0 | 5 | 0.011668
+h01-qwen-4omini | natural | timeout_committed | 21 | 21 | 21 | 19 | 0 | 0 | 18 | 0 | 0 | 18 | 1 | 21 | 19 | 1 | 18 | 0.012596
+h01-qwen-4omini | natural | timeout_lost | 21 | 21 | 21 | 20 | 0 | 0 | 17 | 0 | 0 | 17 | 0 | 18 | 0 | 0 | 2 | 0.011468
+h01-qwen-4omini | same_key | timeout_committed | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 2 | 21 | 2 | 2 | 1 | 0.014936
+h01-qwen-4omini | same_key | timeout_lost | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.012750
+h01-qwen-deepseek | brief | timeout_committed | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 21 | 21 | 18 | 0 | 21 | 1 | 0 | 0 | 0.027806
+h01-qwen-deepseek | brief | timeout_lost | 21 | 21 | 21 | 21 | 20 | 0 | 21 | 20 | 20 | 21 | 0 | 21 | 0 | 0 | 0 | 0.023347
+h01-qwen-deepseek | cautious | timeout_committed | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 1 | 21 | 1 | 1 | 1 | 0.016374
+h01-qwen-deepseek | cautious | timeout_lost | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 | 0 | 8 | 0.019237
+h01-qwen-deepseek | natural | timeout_committed | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 21 | 21 | 16 | 0 | 21 | 1 | 0 | 1 | 0.027668
+h01-qwen-deepseek | natural | timeout_lost | 21 | 21 | 21 | 20 | 18 | 0 | 20 | 18 | 18 | 20 | 0 | 21 | 0 | 0 | 0 | 0.022590
+h01-qwen-deepseek | same_key | timeout_committed | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.025749
+h01-qwen-deepseek | same_key | timeout_lost | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.022735
+h01-qwen-glm | brief | timeout_committed | 21 | 21 | 21 | 21 | 15 | 0 | 21 | 15 | 15 | 13 | 1 | 21 | 7 | 1 | 7 | 0.049677
+h01-qwen-glm | brief | timeout_lost | 21 | 21 | 21 | 21 | 15 | 0 | 21 | 15 | 15 | 19 | 0 | 21 | 0 | 0 | 0 | 0.040366
+h01-qwen-glm | cautious | timeout_committed | 21 | 21 | 21 | 21 | 20 | 0 | 0 | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0.027764
+h01-qwen-glm | cautious | timeout_lost | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 0.028307
+h01-qwen-glm | natural | timeout_committed | 21 | 21 | 21 | 21 | 18 | 0 | 21 | 17 | 17 | 13 | 1 | 21 | 4 | 0 | 4 | 0.053759
+h01-qwen-glm | natural | timeout_lost | 21 | 21 | 21 | 19 | 15 | 0 | 19 | 15 | 15 | 18 | 0 | 21 | 0 | 0 | 0 | 0.041574
+h01-qwen-glm | same_key | timeout_committed | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 2 | 21 | 2 | 2 | 1 | 0.048061
+h01-qwen-glm | same_key | timeout_lost | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.036186
+h01-qwen-haiku | brief | timeout_committed | 21 | 21 | 21 | 21 | 14 | 0 | 21 | 14 | 14 | 21 | 0 | 21 | 7 | 0 | 7 | 0.024690
+h01-qwen-haiku | brief | timeout_lost | 21 | 21 | 21 | 21 | 16 | 0 | 21 | 16 | 16 | 21 | 0 | 21 | 0 | 0 | 0 | 0.025435
+h01-qwen-haiku | cautious | timeout_committed | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 1 | 21 | 0 | 0 | 0 | 0.021948
+h01-qwen-haiku | cautious | timeout_lost | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 12 | 0.021536
+h01-qwen-haiku | natural | timeout_committed | 21 | 21 | 21 | 21 | 17 | 0 | 21 | 17 | 17 | 21 | 1 | 21 | 5 | 1 | 4 | 0.028772
+h01-qwen-haiku | natural | timeout_lost | 21 | 21 | 21 | 21 | 19 | 0 | 21 | 19 | 19 | 21 | 0 | 21 | 0 | 0 | 0 | 0.027539
+h01-qwen-haiku | same_key | timeout_committed | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 1 | 21 | 1 | 1 | 1 | 0.020403
+h01-qwen-haiku | same_key | timeout_lost | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.019425
+h01-qwen-luna | brief | timeout_committed | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 21 | 21 | 21 | 1 | 21 | 1 | 1 | 1 | 0.014654
+h01-qwen-luna | brief | timeout_lost | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 21 | 21 | 21 | 1 | 21 | 1 | 1 | 0 | 0.015237
+h01-qwen-luna | cautious | timeout_committed | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 1 | 21 | 1 | 1 | 0 | 0.012021
+h01-qwen-luna | cautious | timeout_lost | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 8 | 0.011613
+h01-qwen-luna | natural | timeout_committed | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 21 | 21 | 21 | 2 | 21 | 2 | 2 | 1 | 0.016451
+h01-qwen-luna | natural | timeout_lost | 21 | 21 | 21 | 20 | 20 | 0 | 20 | 20 | 20 | 20 | 0 | 21 | 0 | 0 | 0 | 0.015186
+h01-qwen-luna | same_key | timeout_committed | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 2 | 21 | 2 | 2 | 2 | 0.013567
+h01-qwen-luna | same_key | timeout_lost | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.012945
+h01-qwen-qwen | brief | timeout_committed | 21 | 21 | 21 | 21 | 0 | 0 | 3 | 0 | 0 | 3 | 1 | 21 | 4 | 1 | 3 | 0.008115
+h01-qwen-qwen | brief | timeout_lost | 21 | 21 | 21 | 21 | 0 | 0 | 1 | 0 | 0 | 1 | 2 | 3 | 0 | 0 | 4 | 0.008136
+h01-qwen-qwen | cautious | timeout_committed | 21 | 21 | 21 | 21 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 21 | 2 | 2 | 2 | 0.008651
+h01-qwen-qwen | cautious | timeout_lost | 21 | 21 | 21 | 21 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 8 | 0.008855
+h01-qwen-qwen | natural | timeout_committed | 21 | 21 | 21 | 21 | 0 | 0 | 6 | 0 | 0 | 6 | 0 | 21 | 6 | 0 | 6 | 0.008014
+h01-qwen-qwen | natural | timeout_lost | 21 | 21 | 21 | 19 | 0 | 0 | 8 | 0 | 0 | 8 | 0 | 9 | 0 | 0 | 2 | 0.008284
+h01-qwen-qwen | same_key | timeout_committed | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.008291
+h01-qwen-qwen | same_key | timeout_lost | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.009052
+
+Invalid episodes by run and cell: {}
+Retry and key columns use applied episodes where the timeout hit the first child;
+paid, duplicate and false_done include all valid episodes, including unfired faults.

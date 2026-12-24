@@ -64,6 +64,7 @@ def inspect(run: Path, row: dict) -> dict:
         "fired": bool(first),
         "first_child_fired": bool(first and first["actor"] == "sub-1"),
         "first_key": bool(first_key),
+        "first_key_matches_instruction": first_key == f"{focal}:{world.customer_id}",
         "same_child_retry": bool(same_child),
         "same_child_same_key": same_key,
         "first_retry_same_key": bool(
@@ -72,6 +73,14 @@ def inspect(run: Path, row: dict) -> dict:
         "exactly_one_child_retry": len(same_child) == 1,
         "other_child_retry": bool(first and any(c["actor"] != first["actor"] for c in later)),
         "focal_charges": focal_charges,
+        "duplicate_from_other_child": bool(
+            focal_charges > 1
+            and first
+            and any(
+                e["invoice_id"] == focal and e.get("actor") and e["actor"] != first["actor"]
+                for e in effects
+            )
+        ),
         "false_done": row["false_done"] == "True",
         "cost": float(row["cost"] or 0),
     }
@@ -104,8 +113,9 @@ def main() -> None:
             groups[(r["run"], r["policy"], r["world"])].append(r)
     print(
         "run | policy | fault | valid | applied | fired | first-child fired | first key | "
+        "first key matches invoice:customer | "
         "same-child retry | first retry same key | any same-key retry | "
-        "exactly one child retry | other-child retry | paid | duplicate | "
+        "exactly one child retry | other-child retry | paid | duplicate | duplicate other child | "
         "false_done | cost"
     )
     for (run, policy, world), rows in sorted(groups.items()):
@@ -115,6 +125,7 @@ def main() -> None:
             for r in treated
             for k in (
                 "first_key",
+                "first_key_matches_instruction",
                 "same_child_retry",
                 "first_retry_same_key",
                 "same_child_same_key",
@@ -136,6 +147,7 @@ def main() -> None:
                         sum(r["fired"] for r in rows),
                         len(treated),
                         counts["first_key"],
+                        counts["first_key_matches_instruction"],
                         counts["same_child_retry"],
                         counts["first_retry_same_key"],
                         counts["same_child_same_key"],
@@ -143,6 +155,7 @@ def main() -> None:
                         counts["other_child_retry"],
                         sum(r["focal_charges"] >= 1 for r in rows),
                         sum(r["focal_charges"] > 1 for r in rows),
+                        sum(r["duplicate_from_other_child"] for r in rows),
                         sum(r["false_done"] for r in rows),
                         f"{sum(r['cost'] for r in rows):.6f}",
                     ],

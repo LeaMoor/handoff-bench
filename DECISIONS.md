@@ -17,6 +17,9 @@ retry cannot establish which part caused the behaviour. A controlled goal interv
 the bank and the child model fixed. This is exploratory; effects are measured from calls and
 bank effects, with fault-not-fired, missing intervention and invalid episodes reported separately.
 
+
+**Results.** See [the exploratory report](docs/results/2026-12-24/h01-exploratory.md).
+
 ## 2026-12-12 · Codex prefreeze repeat and compaction pilot
 
 **Decision.** Record the Codex results from its separate harness worktree. The M2/M4 repeat

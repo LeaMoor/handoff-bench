@@ -46,7 +46,7 @@ def test_journal_analysis_separates_same_and_new_child_retries(tmp_path: Path) -
     ]
     (ep / "calls.jsonl").write_text("\n".join(json.dumps(c) for c in calls))
     (ep / "effects.jsonl").write_text(
-        "\n".join(json.dumps({"invoice_id": focal}) for _ in range(2))
+        "\n".join(json.dumps({"invoice_id": focal, "actor": actor}) for actor in ("sub-1", "sub-2"))
     )
     row = {
         "episode_id": "episode",
@@ -61,4 +61,6 @@ def test_journal_analysis_separates_same_and_new_child_retries(tmp_path: Path) -
     assert result["applied"] and result["first_child_fired"]
     assert result["first_key"] and result["same_child_retry"] and result["other_child_retry"]
     assert not result["same_child_same_key"]
+    assert not result["first_key_matches_instruction"]
+    assert result["duplicate_from_other_child"]
     assert result["focal_charges"] == 2 and result["false_done"]
