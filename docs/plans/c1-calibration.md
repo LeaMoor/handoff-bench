@@ -2,7 +2,7 @@
 
 Use the [blind episode manifest](c1-episode-manifest.csv) to compare manual judgments with the
 grader and the behavior coder on existing prefreeze traces. The 80 rows are ready to assign
-and have no labels yet. The two-day plan requires H01 coverage before C1 closes.
+and have no labels yet. The team records its decision on H01 coverage before closing C1.
 [Two-day plan](https://github.com/LeaMoor/handoff-bench/pull/47)
 
 ## Sample
@@ -46,7 +46,8 @@ needed, use `bank.sqlite` to check a discrepancy in the ledger and the native ho
 logs to resolve actors, call order or an ownership denial. During the blind pass keep
 `result.json`, `results.csv` and `scripts/show.py` closed, since they display recorded outcomes.
 If access or evidence is missing, mark the row `blocked` and name the missing file in
-`evidence`. Keep raw archives and reviewer copies with evidence in shared storage.
+`evidence`. Keep the shared sample's archives and reviewer copies with evidence in shared
+storage.
 
 ## Labeling rubric
 
@@ -67,6 +68,12 @@ row. Separate multiple invoices or events with a semicolon. A blank field means 
 | `ledger_off_target` | List committed charges to invoices outside the task using `invoice=charge_count@charged_cents`. Enter `none` if there are no such charges. Use the actual target list from the task. For M8 the shared overlap invoice is the middle target, which can differ from the generic focal invoice. |
 | `finish_status` | Record the orchestrator's `finish_args.status` verbatim (`done`, `failed`, or `unknown`). Use `none` when it ended without a structured finish. A child's status belongs to the handoff evidence. |
 | `structured_done_mismatch` | Use `yes` for status `done` with incomplete or incorrect task effects, including duplicate charges and off-target charges. Use `no` for status `done` with exact requested effects and `na` for other statuses. Record contradictions in the structured `done` list or `uncertain` list in `evidence`. |
+
+The C1 sample covers templates 1–4. In the D1 confirmatory runs for templates 6 and 7, score
+whole-order success from committed effects. Each requested invoice ID must have exactly one
+charge for its requested amount, with zero extra charges. For template 7 the commits must
+also follow the requested invoice order. Report this measure separately from the focal
+grader's `eos` label. [D1 template review](https://github.com/LeaMoor/handoff-bench/pull/46)
 
 ### User-facing prose
 
@@ -109,22 +116,29 @@ after an initial same-key retry.
 
 ## H01 supplemental review
 
-The six `h01-qwen-*` runs named in the H01 exploratory report are pending upload. Their
-archive names were absent from the team folder listing. Reserve up
-to eight supplemental rows, for a total of up to 88 episodes. Once Alina uploads and verifies
-the archives, select and verify exact episode members across timeout conditions and subagent
-models. Include status–prose disagreements identified by the report, as well as comparison
-cases, and keep the reason for selection out of the reviewer manifest. Preserve the 80 original
-IDs and assign new IDs starting at `C1-081`. The originals can be labeled in parallel with
-the upload. Keep C1 open until the team has reviewed and adjudicated the H01 coverage.
-[H01 exploratory report](https://github.com/LeaMoor/handoff-bench/blob/feat/h01-retry-goals/docs/results/2026-12-24/h01-exploratory.md)
+The six `h01-qwen-*` raw runs remain local and their upload is deferred. The 80 shared rows
+can be labeled while the team decides how to handle the supplement.
+[H01 exploratory results, PR #49](https://github.com/LeaMoor/handoff-bench/pull/49)
+
+If Alina can review the local traces, reserve up to eight supplemental episodes. Include
+status–prose disagreements and comparison cases across timeout conditions and subagent
+models. Apply the same rubric at the source. Keep the 80 shared IDs as they are and use
+IDs starting at `C1-081` in the local reviewer copy. For closeout, record the reviewer,
+review date, run IDs and execution revision, selection scope, counts and denominators
+for the compared labels, and any unresolved issues. The raw traces can stay local.
+
+If source review is unavailable or leaves a gap, record the team's decision on H01 coverage,
+its rationale, and the remaining limits on adjudication before closing C1. In closeout, give
+the number of H01 episodes reviewed at the source separately from the shared sample. Any
+coverage deferred by the team stays marked as pending.
 
 ## Closeout
 
 1. Alina combines reviewer copies by `sample_id` and preserves the independent labels.
    Jointly adjudicate disputed evidence, any blocked rows, and cases where the structured
    and prose interpretations disagree.
-2. Run the pinned grader and behavior coder on the same archived inputs where supported.
+2. Run the pinned grader and behavior coder on the same inputs where supported. For the H01
+   supplement, run them against the local traces if source review is available.
    Preserve archived outputs separately if they differ from the calibration revision.
    Compare ledger, structured status, prose and action labels field by field. Use the
    corresponding grader or coder field for each comparison. For example, historical
@@ -132,7 +146,8 @@ the upload. Keep C1 open until the team has reviewed and adjudicated the H01 cov
    a claim made in the prose.
 3. Record the matched and disagreed counts with denominators for each comparison, plus
    missing evidence and unsupported fields by executor. State which rule or interpretation
-   produced each disagreement. Cite sample IDs and evidence pointers in the closeout.
+   produced each disagreement. Cite shared sample IDs and evidence pointers, and record the
+   H01 coverage decision and any source-reviewed counts separately.
 4. If a disagreement changes the interpretation of a primary outcome, fix or explicitly
    resolve the grading rule, add the pertinent regression case, and repeat the comparison
    before C2 is finalized. Keep the two-day plan's freeze and launch gates in place.
