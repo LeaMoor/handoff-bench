@@ -40,6 +40,8 @@ cp -n runs/m3-review/invoices.csv runs/m3-labels.csv
 uv run --frozen python -m handoff_bench.analysis.m3_processing \
   --commit "$execution_commit" runs/m3-4omini-processing runs/m3-qwen-processing --out runs/m3-scored \
   --labels runs/m3-labels.csv
+uv run --frozen python scripts/m3_processing_counts.py runs/m3-scored/summary.csv \
+  > runs/m3-scored/counts.csv
 ```
 
 ## Human review
@@ -79,8 +81,12 @@ pending rows. For reviewed rows fill all seven.
 ## Reading the tables
 
 `summary.csv` has one assignment per model, template, channel and assigned
-outcome. Sum numerator and denominator columns within each reported group.
-Blank semantic counts are pending. Report coverage (`reviewed / valid`) and
+outcome. `counts.csv` groups by configured model, provider, template, channel
+and assigned arm. `assigned_n` counts assignments, including missing ones.
+`invalid_attempts` can include several attempts for the same assignment.
+`focal_eos` counts valid rows with `outcome=eos`. Each `*_premature_n`
+excludes unknown visibility. Semantic counts stay blank for groups with
+no valid episodes or any pending focal review. Report coverage (`reviewed / valid`) and
 unreadable categories by role. Withhold final rates while reviews are pending.
 A zero denominator gives no estimate.
 
@@ -104,8 +110,9 @@ A zero denominator gives no estimate.
   `whole_order_completed` over valid rows separately from focal `outcome=eos`.
   Keep the raw traces for checking retries, amounts, order and extra charges.
 
-Offline regression check using a scripted model and a local billing server.
+Offline regression checks for the grouped counts and scripted pilot.
 
 ```sh
+uv run --frozen pytest -q tests/analysis/test_m3_processing_counts.py
 uv run --frozen pytest -q tests/analysis/test_m3_processing.py
 ```
