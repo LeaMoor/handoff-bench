@@ -1,0 +1,9 @@
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+run_id: pilot-m2-haiku
+cells: [33, 35]
+templates: [6, 7]
+seeds: [4]
+parallel: 1
+budget_usd: 0.10
