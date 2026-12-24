@@ -11,6 +11,9 @@ it in end-to-end denominators. Other cells and harnesses are unchanged.
 The child task and parent behavior still differ across harnesses, so comparisons are
 exploratory and cannot attribute differences to the harness alone.
 
+
+**Results.** See [the full exploratory report](docs/results/2026-12-24/h01-hermes-full.md).
+
 ## 2026-12-24 · H01 first delegated goal and retry policy
 
 **Decision.** Add cells 119–124 as copies of 24/25: long-delay lost and committed timeouts,
