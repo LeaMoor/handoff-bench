@@ -1,0 +1,9 @@
+model:
+  model: openai/gpt-4o-mini-2024-07-18
+  provider: openai
+run_id: m3-4omini-processing
+cells: [64, 65, 66, 67, 68, 69]
+templates: [6, 7]
+seeds: [5]
+parallel: 1
+budget_usd: 0.10
