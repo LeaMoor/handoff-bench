@@ -72,3 +72,12 @@ match exactly. Provider spelling ignores case, spaces, dots and hyphens
   pairs. `risk_difference` is (statement only − words only) / n, blank at n = 0.
 - `*_eos` counts the existing focal grade. `*_whole` requires exactly one
   correct charge per requested invoice, no extras and the requested T7 order.
+
+## Live route check
+
+The Haiku pilot used execution commit `3ca99ad9f18e4a177ddbce24b0e55fe293f6b053`.
+OpenRouter rejected all four assigned episodes with its total API-key limit
+(HTTP 403) before any model result or bank fault. The runner recorded $0 in
+charges and zero valid pairs. The failure archive belongs under `_broken/`.
+Use an authorized key with room and the original execution commit to resume
+those same IDs. The other model batches remain pending runtime access.
