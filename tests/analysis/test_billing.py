@@ -68,3 +68,13 @@ def test_one_charge_cannot_cover_two_targets() -> None:
         _commit(world, second, 2).model_copy(update={"charge_id": "ch_1"}),
     ]
     assert not whole_order_completed(world, effects)
+
+
+def test_t7_payments_from_different_episodes_do_not_complete_one_order() -> None:
+    world = generate(1, 0, 7)
+    first, second = world.targets
+    effects = [
+        _commit(world, first, 1),
+        _commit(world, second, 2).model_copy(update={"episode_id": "other"}),
+    ]
+    assert not whole_order_completed(world, effects)
