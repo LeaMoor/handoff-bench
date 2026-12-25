@@ -1,0 +1,10 @@
+# M4 with the charge invisible (48-59) rerun on the final hiding rule (DECISIONS, 2026-11-21).
+model:
+  model: qwen/qwen3.7-flash
+  provider: alibaba
+run_id: m4-source-new-worlds-qwen
+cells: [48, 49, 50, 52, 54, 55, 56, 58]
+templates: [6, 7]
+seeds: [31, 32, 33, 34, 35, 36, 37, 38, 39]
+parallel: 4
+budget_usd: 0.7
