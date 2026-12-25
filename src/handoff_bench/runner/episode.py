@@ -26,6 +26,7 @@ from handoff_bench.agents.delegation import (
     register_wait,
 )
 from handoff_bench.agents.gateway import ToolGateway
+from handoff_bench.agents.h01_goals import H01_CELLS, FirstGoalOverride
 from handoff_bench.agents.loop import AgentSpec, AgentTrace, ModelCallLog, StopReason, run_agent
 from handoff_bench.agents.mcp_backend import McpBackend
 from handoff_bench.agents.model_client import ModelClient, ModelSettings, Usage
@@ -212,6 +213,8 @@ def check_harness(cell: Cell, harness: Harness) -> None:
     The M6 approval world runs its own loop, not wired to a harness."""
     if cell.block == "approval":
         raise UnsupportedCell(f"cell {cell.number}: the M6 approval world has no harness path")
+    if cell.number in H01_CELLS and not isinstance(harness, HermesSettings):
+        raise UnsupportedCell(f"cell {cell.number}: H01 goal intervention has no harness path")
     if harness.subagents == "native":
         check_native(cell, harness)
 
@@ -348,6 +351,9 @@ async def run_episode(
     effects = EffectJournal(episode_dir / "effects.jsonl")
     fault = with_delay(FAULTS[config.fault](world, effects), config.delay, world)
     tasks: dict[str, str] = {}
+    h01_goal = (
+        FirstGoalOverride(world, H01_CELLS[config.cell]) if config.cell in H01_CELLS else None
+    )
     ownership = prepare_ownership(world, CELLS[config.cell], tasks)
     _write_json(
         episode_dir / "config.json",
@@ -377,7 +383,12 @@ async def run_episode(
                 episode_id=config.episode_id,
                 journal=CallJournal(episode_dir / "calls.jsonl"),
                 backends=[bank],
-                hooks=[*ownership.hooks, KeyHook(config.key, tasks), fault.injector],
+                hooks=[
+                    *ownership.hooks,
+                    *([h01_goal] if h01_goal else []),
+                    KeyHook(config.key, tasks),
+                    fault.injector,
+                ],
             )
             log = JsonlWriter[ModelCallLog](episode_dir / "model_calls.jsonl")
             delegate_options = dict(
@@ -428,6 +439,12 @@ async def run_episode(
     }
     if parallel is not None:
         trace_data.update(tasks=tasks, parallel_overlap=parallel.overlap)
+    if h01_goal is not None:
+        trace_data["h01_goal"] = {
+            "policy": h01_goal.policy,
+            "goal": h01_goal.goal,
+            "call_seq": h01_goal.seq,
+        }
     if isinstance(fault.injector, PartialExecution) and fault.injector.stop is not None:
         trace_data["partial_stop"] = fault.injector.stop.model_dump(mode="json")
     _write_json(episode_dir / "trace.json", trace_data)
