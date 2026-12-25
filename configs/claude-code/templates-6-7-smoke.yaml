@@ -1,0 +1,18 @@
+# Smoke of templates 6 and 7 (#46) on Claude Code before H07: Opus delegating to its own Haiku
+# subagents (Task tool), the pair proposed for H07, on the lost (24) and committed (25) timeout
+# cells, pilot seed 1. Checks that the requested invoices, their order and the faulted invoice
+# match the task. Pro subscription. `model` is unused (no subagent of ours).
+run_id: claude-code-templates-6-7-smoke
+orchestrator:
+  harness: claude_code
+  model: opus
+  subagents: native
+  subagent_model: haiku
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [24, 25]
+templates: [6, 7]
+seeds: [1]
+parallel: 1
+budget_usd: 5
