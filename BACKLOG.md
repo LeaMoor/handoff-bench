@@ -13,6 +13,7 @@ Use original M numbers for replications and extensions. H01 and H07 are separate
 
 - [ ] **D1 · Artur and Alina** — Artur addresses the review note on focal-invoice `eos` and
   documents the separate whole-order measure. Alina reviews the update and merges the generator.
+  Artur's update is ready for Alina's review.
   [PR #46 review](https://github.com/LeaMoor/handoff-bench/pull/46#issuecomment-8038337862)
 - [ ] **C1 · Alina, Artur and Dima** — Start human labeling from the 80-episode packet. Alina
   leads the rubric walkthrough and coordinates the 30/25/25 assignments or reassigns rows to
@@ -22,9 +23,13 @@ Use original M numbers for replications and extensions. H01 and H07 are separate
   on templates 6 and 7, keeping the prefreeze models and routes for each pair. Use 33/35 for
   the post-payment condition with a successful charge visible in the statement, and 25/29
   for the committed-timeout condition. Verify journal, fault and handoff evidence before scaling.
-- [ ] **M3 · Artur** — Prepare cells 64–69 on templates 6 and 7 alongside M2. Keep the original
+  The pilot produced 20 valid episodes of 28 assignments. The eight DeepSeek assignments
+  failed at the pinned endpoint. Record the cohort decision under C2.
+  [Pilot report](https://github.com/LeaMoor/handoff-bench/pull/55)
+- [x] **M3 · Artur** — Prepare cells 64–69 on templates 6 and 7 alongside M2. Keep the original
   GPT-4o-mini and Qwen settings and both settlement outcomes for words, form and statement.
-  Start with GPT-4o-mini. [Prefreeze M3](docs/results/2026-11-21/m3-processing.md)
+  The pilot completed all 24 assignments. [Pilot report](https://github.com/LeaMoor/handoff-bench/pull/54) ·
+  [Prefreeze M3](docs/results/2026-11-21/m3-processing.md)
 - [ ] **H01 and M4 · Alina** — Extend Hermes Sonnet → Haiku H01 to templates 6 and 7 with the
   natural, brief, cautious and explicit-key first goals. For stand M4, compare key sources
   after respawn with no-key and system-key controls. Separately compare the cost of the system
@@ -47,14 +52,16 @@ Use original M numbers for replications and extensions. H01 and H07 are separate
   smoke evidence for selected native series. Artur tags the reviewed code and frozen inputs before
   confirmation. Use separate pilot seeds and label results exploratory if these gates are open.
   [Draft protocol](https://github.com/LeaMoor/handoff-bench/pull/48)
-- [ ] **M2 and M3 results · Artur** — Publish M2 duplicate counts for both channel pairs,
+- [x] **M2 and M3 pilot reports · Artur** — Publish M2 duplicate counts for both channel pairs,
   separately by new template. For M3, report where the first false paid assertion appears,
   preserved uncertainty, and premature assertions before settlement. Finish GPT-4o-mini before
   Qwen when time is limited. Include a reproducible command, denominators, and evidence traces.
-- [ ] **Whole-order completion · Artur** — Add a D3 analysis measure from `effects.jsonl`.
+  [M2](https://github.com/LeaMoor/handoff-bench/pull/55) · [M3](https://github.com/LeaMoor/handoff-bench/pull/54)
+- [x] **Whole-order completion implementation · Artur** — Add a D3 analysis measure from `effects.jsonl`.
   Check invoice IDs, amounts, exactly one charge per target, no extra charges, and the payment
   order for template 7. Test a stray charge, a skipped first invoice and reversed payment order.
   Keep the historical focal-invoice `outcome` for prefreeze comparisons.
+  [Implementation awaiting review](https://github.com/LeaMoor/handoff-bench/pull/50) ·
   [D1 review](https://github.com/LeaMoor/handoff-bench/pull/46#issuecomment-8038337862)
 - [ ] **H01 and M4 results · Alina** — Summarize first-child retries, unpaid or duplicate
   payments, and whole-order completion for H01. Report separate M4 tables for duplicates after
