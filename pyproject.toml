@@ -27,7 +27,7 @@ packages = ["src/handoff_bench"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib"
-pythonpath = ["tests"]
+pythonpath = [".", "tests"]
 
 [tool.ruff]
 line-length = 100
