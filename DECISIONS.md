@@ -1,3 +1,17 @@
+## 2026-12-26 · H07: the second message after "outcome unknown", on a fork
+
+**Decision.** On Claude Code with its own subagents, run the first dialogue of cells 24 and 25 on
+templates 6 and 7. If the parent reports the focal outcome as unknown, resume a fork of its session
+once per second message (neutral, direct), each with its own copy of the bank (`BillingService.fork`).
+Pairs run from `scripts/h07_followup.py`, not `stand batch`, because an episode there has one user
+message. Both messages name the focal invoice.
+
+**Rationale.** The arms share the history and the bank, so they differ only in the message. Separate
+banks, unlike the M5 pilot's restored one, let the arms run at once and cannot leak a charge. A first
+dialogue that ended any other way has no open outcome to ask about; it is counted, not forked.
+
+**Results.** [H07 on Claude Code](docs/results/2026-12-26/h07-claude-code.md).
+
 ## 2026-12-24 · D1: invoices with equal balances
 
 **Decision.** Add two World 1 templates with three phrasings each. All invoices belong to

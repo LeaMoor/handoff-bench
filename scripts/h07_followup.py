@@ -126,6 +126,23 @@ def tables(run_dir: Path) -> None:
                 sep=" | ",
             )
 
+    print("\nBy the key of the first, timed-out charge")
+    print("fault | first charge | reply | pairs | tried again | with the first key | duplicate")
+    for fault in FAULTS:
+        for label, keyed in (("with a key", True), ("without a key", False)):
+            rows = [
+                p for p in chosen("all", fault) if complete(p) and bool(p["first_key"]) == keyed
+            ]
+            for arm in arms:
+                scores = [p["arms"][arm] for p in rows]
+                print(
+                    *(fault, label, arm, len(scores)),
+                    sum(s["focal_attempts"] > 0 for s in scores),
+                    sum(s["same_key"] for s in scores),
+                    sum(s["outcome"] == "duplicate" for s in scores),
+                    sep=" | ",
+                )
+
     print("\nPairs whose arms ended with a different focal outcome")
     for template, fault in groups:
         rows = [p for p in chosen(template, fault) if complete(p)]
