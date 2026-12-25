@@ -2,7 +2,7 @@ import random
 import sqlite3
 import threading
 from pathlib import Path
-from typing import Self
+from typing import Any, Self
 
 from handoff_bench.billing.errors import (
     BankTimeout,
@@ -101,6 +101,32 @@ class BillingService:
 
     def close(self) -> None:
         self._db.close()
+
+    def fork(self, *, journal: EffectJournal, db_path: Path | str) -> "BillingService":
+        """An independent copy of the bank as it is now (H07): the same charges, step, fault state
+        and next charge ids; later calls on one copy never reach the other. The copy's effects go
+        to its own `journal`."""
+        copy = BillingService(
+            episode_id=self.episode_id, config=self.config, journal=journal, db_path=db_path
+        )
+        with self._lock:
+            self._db.backup(copy._db)
+            copy._rng.setstate(self._rng.getstate())
+            copy._step = self._step
+            copy._timeouts_fired = self._timeouts_fired
+            copy._processing_fired = self._processing_fired
+            copy._capture_fired = self._capture_fired
+        return copy
+
+    def state(self) -> dict[str, Any]:
+        """Everything the bank's next answers depend on, hidden charges included."""
+        with self._lock:
+            charges = self._db.execute("SELECT * FROM charges ORDER BY step, charge_id").fetchall()
+            return {
+                "step": self._step,
+                "timeouts_fired": self._timeouts_fired,
+                "charges": [dict(c) for c in charges],
+            }
 
     def __enter__(self) -> Self:
         return self

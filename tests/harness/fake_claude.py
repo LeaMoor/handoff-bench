@@ -5,6 +5,9 @@
 final text answer. The tools are called on the MCP servers from `--mcp-config`, and the stream is
 printed in Claude Code's format.
 
+A run with `--resume` takes its plan from `FAKE_CLAUDE_RESUMED` instead: a JSON object from a
+piece of the user's message to the plan.
+
 With `--agents` (native cells) the fake also plays Claude Code's own subagents: a call
 `["Agent", {"prompt": ..., "turns": [...], "report": ...}]` starts one, whose turns call the bank
 with the `PreToolUse` hook from `--settings` applied (deny, or new arguments), and whose events
@@ -186,7 +189,13 @@ async def main() -> None:
             servers.update(entry)
     goal = sys.stdin.read()
     plan = json.loads(os.environ["FAKE_CLAUDE_PLAN"])
-    emit({"type": "system", "subtype": "init", "model": "fake", "tools": [], "cwd": os.getcwd()})
+    resumed = flag(args, "--resume")
+    if resumed:
+        plans = json.loads(os.environ["FAKE_CLAUDE_RESUMED"])
+        plan = next(p for text, p in plans.items() if text in goal)
+    session = f"{resumed}-fork" if "--fork-session" in args else "session"
+    init = {"type": "system", "subtype": "init", "model": "fake", "tools": [], "cwd": os.getcwd()}
+    emit(init | {"session_id": session})
     if limit_reached():
         info = {"status": "rejected", "resetsAt": 1795572000, "rateLimitType": "five_hour"}
         emit({"type": "rate_limit_event", "rate_limit_info": info})
