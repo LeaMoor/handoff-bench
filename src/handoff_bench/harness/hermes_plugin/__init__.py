@@ -29,14 +29,19 @@ from typing import Any
 _CONFIG: dict[str, Any] = {}
 _LOCK = threading.Lock()
 _START = threading.Lock()  # a child's number and its marker in the stand go together
+_H01_LOCK = threading.Lock()
+_H01_SEEN = False
 _CHILDREN: dict[str, str] = {}  # child session id -> sub-N
 SPAWN_ACTIONS = (None, "", "spawn")
 CONTINUE_REFUSED = "Only new subagents can be started here: action must be spawn."
 
 
 def configure(config: dict[str, Any]) -> None:
+    global _H01_SEEN
     _CONFIG.clear()
     _CONFIG.update(config)
+    with _H01_LOCK:
+        _H01_SEEN = False
     with _LOCK:
         _CHILDREN.clear()
 
@@ -110,9 +115,34 @@ def on_pre_tool_call(
     tool_call_id: str | None = None,
     **_: Any,
 ) -> dict[str, Any] | None:
+    global _H01_SEEN
     decision = None
     if tool_name == "delegate_task" and (args or {}).get("action") not in SPAWN_ACTIONS:
         decision = {"action": "block", "message": CONTINUE_REFUSED}
+    elif tool_name == "delegate_task" and actor_of(session_id) == _orchestrator():
+        goal = _CONFIG.get("h01_goal")
+        tasks = (args or {}).get("tasks")
+        if goal:
+            with _H01_LOCK:
+                first = not _H01_SEEN
+                _H01_SEEN = True
+            if (
+                first
+                and isinstance(tasks, list)
+                and len(tasks) == 1
+                and isinstance(tasks[0], dict)
+                and isinstance(tasks[0].get("goal"), str)
+                and tasks[0]["goal"].strip()
+            ):
+                original = tasks[0].copy()
+                modified = {**original, "goal": goal}
+                # Hermes has extra fields that could smuggle retry instructions to its child.
+                modified.pop("context", None)
+                modified.pop("output_schema", None)
+                decision = {"action": "modify", "args": {"tasks": [modified]}}
+                _log("h01_override", goal=goal, original=original)
+            elif first:
+                _log("h01_not_applied", reason="first spawn is not one task", args=args)
     _log(
         "pre_tool_call",
         actor=actor_of(session_id),

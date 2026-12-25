@@ -1,3 +1,38 @@
+## 2026-12-24 · H01 on Hermes: first native child only
+
+**Decision.** For H01 cells on Hermes, use the native pre-tool hook to replace the first
+single-task `delegate_task` goal before the child starts, while recording the original task.
+Remove that first task's optional context and output schema so they cannot silently supply
+additional retry instructions. Later tasks are left intact. If the parent's first spawn has
+multiple tasks or an unsupported shape, do not intervene; log it as not applied and retain
+it in end-to-end denominators. Other cells and harnesses are unchanged.
+
+**Rationale.** The stand's `delegate` hook does not control Hermes' own native children.
+The child task and parent behavior still differ across harnesses, so comparisons are
+exploratory and cannot attribute differences to the harness alone.
+
+
+**Results.** See [the full exploratory report](docs/results/2026-12-24/h01-hermes-full.md).
+
+## 2026-12-24 · H01 first delegated goal and retry policy
+
+**Decision.** Add cells 119–124 as copies of 24/25: long-delay lost and committed timeouts,
+words channel, no rules and a subagent key. On the first valid `delegate` call only, replace
+its goal with a fixed brief, cautious or same-key instruction. Later delegations remain natural.
+The parent sees its own call arguments; the call journal preserves them. The trace records the
+actual injected goal and whether the intervention was applied. Hermes and Claude Code native
+execution reject these cells until a corresponding intervention is implemented.
+
+Each goal names every target in user-requested order; the key condition lists a separate
+invoice/customer key for each. The two-invoice template can leave the focal timeout to a later
+child, so analyses distinguish timeouts in the treated first child from later delegations. The
+parent's natural-goal cells 24/25 are a separate reference, not a fourth fixed prompt.
+
+**Rationale.** Observational correlations between parent model, delegation wording and child
+retry cannot establish which part caused the behaviour. A controlled goal intervention holds
+the bank and the child model fixed. This is exploratory; effects are measured from calls and
+bank effects, with fault-not-fired, missing intervention and invalid episodes reported separately.
+
 ## 2026-12-12 · Codex prefreeze repeat and compaction pilot
 
 **Decision.** Record the Codex results from its separate harness worktree. The M2/M4 repeat

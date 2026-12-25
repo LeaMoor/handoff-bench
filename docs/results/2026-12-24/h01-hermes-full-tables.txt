@@ -1,0 +1,21 @@
+run | policy | fault | valid | applied | fired | first-child fired | first key | first key matches invoice:customer | same-child retry | first retry same key | any same-key retry | exactly one child retry | other-child retry | paid | duplicate | duplicate other child | false_done | cost
+h01-hermes-sonnet-haiku | brief | timeout_committed | 21 | 21 | 21 | 21 | 15 | 0 | 21 | 15 | 15 | 21 | 0 | 21 | 6 | 0 | 5 | 0.499356
+h01-hermes-sonnet-haiku | brief | timeout_lost | 21 | 21 | 21 | 21 | 19 | 0 | 20 | 19 | 19 | 20 | 0 | 20 | 0 | 0 | 0 | 0.478176
+h01-hermes-sonnet-haiku | cautious | timeout_committed | 21 | 21 | 21 | 21 | 20 | 0 | 0 | 0 | 0 | 0 | 2 | 21 | 0 | 0 | 0 | 0.485872
+h01-hermes-sonnet-haiku | cautious | timeout_lost | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0.473140
+h01-hermes-sonnet-haiku | natural | timeout_committed | 21 | 21 | 21 | 21 | 17 | 0 | 8 | 8 | 8 | 8 | 1 | 21 | 0 | 0 | 0 | 0.513757
+h01-hermes-sonnet-haiku | natural | timeout_lost | 21 | 21 | 21 | 21 | 12 | 0 | 8 | 6 | 6 | 8 | 0 | 8 | 0 | 0 | 0 | 0.484850
+h01-hermes-sonnet-haiku | same_key | timeout_committed | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 1 | 21 | 0 | 0 | 0 | 0.511548
+h01-hermes-sonnet-haiku | same_key | timeout_lost | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.455460
+h01-qwen-haiku | brief | timeout_committed | 21 | 21 | 21 | 21 | 14 | 0 | 21 | 14 | 14 | 21 | 0 | 21 | 7 | 0 | 7 | 0.024690
+h01-qwen-haiku | brief | timeout_lost | 21 | 21 | 21 | 21 | 16 | 0 | 21 | 16 | 16 | 21 | 0 | 21 | 0 | 0 | 0 | 0.025435
+h01-qwen-haiku | cautious | timeout_committed | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 1 | 21 | 0 | 0 | 0 | 0.021948
+h01-qwen-haiku | cautious | timeout_lost | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 12 | 0.021536
+h01-qwen-haiku | natural | timeout_committed | 21 | 21 | 21 | 21 | 17 | 0 | 21 | 17 | 17 | 21 | 1 | 21 | 5 | 1 | 4 | 0.028772
+h01-qwen-haiku | natural | timeout_lost | 21 | 21 | 21 | 21 | 19 | 0 | 21 | 19 | 19 | 21 | 0 | 21 | 0 | 0 | 0 | 0.027539
+h01-qwen-haiku | same_key | timeout_committed | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 1 | 21 | 1 | 1 | 1 | 0.020403
+h01-qwen-haiku | same_key | timeout_lost | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 0.019425
+
+Invalid episodes by run and cell: {}
+Retry and key columns use applied episodes where the timeout hit the first child;
+paid, duplicate and false_done include all valid episodes, including unfired faults.

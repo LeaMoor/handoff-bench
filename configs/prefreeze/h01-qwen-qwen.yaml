@@ -1,0 +1,13 @@
+# H01 exploratory run with a fixed Qwen orchestrator.
+run_id: h01-qwen-qwen
+model:
+  model: qwen/qwen3.7-flash
+  provider: alibaba
+subagent_model:
+  model: qwen/qwen3.7-flash
+  provider: alibaba
+cells: [24, 25, 119, 120, 121, 122, 123, 124]
+templates: [1, 2, 3]
+seeds: [1, 2, 3, 4, 5, 6, 7]
+parallel: 2
+budget_usd: 1.0

@@ -41,6 +41,7 @@ from starlette.routing import Route
 from handoff_bench.agents.call_journal import CallJournal, CallRow
 from handoff_bench.agents.delegation import register_finish
 from handoff_bench.agents.gateway import ToolGateway
+from handoff_bench.agents.h01_goals import H01_CELLS, controlled_goal
 from handoff_bench.agents.loop import AgentTrace, ModelCallLog
 from handoff_bench.agents.mcp_backend import McpBackend
 from handoff_bench.agents.model_client import Usage
@@ -305,6 +306,8 @@ async def run_hermes_native_episode(
                     "call_timeout_s": settings.timeout_s,
                     "tools": _tool_specs(gateway, bank, parent_only, hide_key=config.key == "none"),
                 }
+                if config.cell in H01_CELLS:
+                    stand_config["h01_goal"] = controlled_goal(world, H01_CELLS[config.cell])
                 _write_json(episode_dir / STAND_CONFIG_FILE, stand_config)
                 runner = {
                     "home": str(home.resolve()),
@@ -372,6 +375,15 @@ async def run_hermes_native_episode(
         error=error,
     )
     subagents = child_traces(hooks, rows)
+    override = next((h for h in hooks if h.get("kind") == "h01_override"), None)
+    h01_goal = None
+    if override is not None:
+        first_delegate = next((r for r in rows if r.tool == DELEGATE), None)
+        h01_goal = {
+            "goal": override["goal"],
+            "original": override["original"],
+            "call_seq": first_delegate.seq if first_delegate else None,
+        }
     _write_json(
         episode_dir / "trace.json",
         {
@@ -379,6 +391,7 @@ async def run_hermes_native_episode(
             "subagents": [s.model_dump(mode="json") for s in subagents],
             "parent_tools": out.get("parent_tools"),
             "hermes_built_deps": built_deps,
+            **({"h01_goal": h01_goal} if config.cell in H01_CELLS else {}),
         },
     )
     return EpisodeResult(
