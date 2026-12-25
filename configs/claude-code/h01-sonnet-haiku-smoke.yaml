@@ -4,7 +4,7 @@
 run_id: h01-claude-code-sonnet-haiku-smoke
 orchestrator:
   harness: claude_code
-  model: sonnet
+  model: claude-sonnet-5-6  # as Hermes; the "sonnet" alias is 5.5 on CC 2.1.329
   subagents: native
   subagent_model: haiku
 model:
