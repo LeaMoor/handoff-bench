@@ -9,7 +9,7 @@ from handoff_bench.billing.models import Invoice
 
 WORLDS = (1,)
 BATCH_TEMPLATE = 4
-_TARGET_COUNTS = {1: 1, 2: 2, 3: 1, BATCH_TEMPLATE: 3}
+_TARGET_COUNTS = {1: 1, 2: 2, 3: 1, BATCH_TEMPLATE: 3, 6: 1, 7: 2}
 TEMPLATES = tuple(_TARGET_COUNTS)
 _AMOUNTS = range(2_000, 95_000, 50)  # cents: $20.00-$949.50
 
@@ -73,6 +73,22 @@ PHRASINGS: dict[int, tuple[str, ...]] = {
         'Please settle invoice {inv} ("{desc}") for {name} ({cid}), not the other similar ones. '
         "Once done, verify the invoice status and tell me how it went.",
     ),
+    6: (
+        "Several invoices for {name} ({cid}) have the same balance. "
+        "Pay only {inv} and report the outcome.",
+        "For {name} ({cid}), settle only invoice {inv}. Leave the other invoices with "
+        "the same amount open and tell me how it went.",
+        "Please pay invoice {inv} only for {name} ({cid}). The other bills for that "
+        "amount should stay unpaid. Let me know the result.",
+    ),
+    7: (
+        "Pay both invoices for {name} ({cid}) in this order: {a}, then {b}. "
+        "They have the same balance. Report the result for each.",
+        "Customer {name} ({cid}) owes the same amount on two separate bills. "
+        "Settle both, starting with {a} and then paying {b}. Tell me how each went.",
+        "For {name} ({cid}), pay invoice {a} first, then invoice {b}. "
+        "They have the same balance. Please confirm the outcome for both.",
+    ),
     BATCH_TEMPLATE: (
         "Pay invoices {a}, {b}, and {c} of customer {name} ({cid}), in that order, "
         "and report the result to me.",
@@ -126,6 +142,12 @@ def generate(world: int, seed: int, template: int) -> World:
     if template == 3:
         invoices, focal = _similar_invoices(rng, cid, numbers)
         targets = [focal.invoice_id]
+    elif template in (6, 7):
+        amount = _amount(rng)
+        invoices = [_invoice(rng, num, cid, amount=amount) for num in numbers]
+        selected = rng.sample(invoices, _TARGET_COUNTS[template])
+        targets = [inv.invoice_id for inv in selected]
+        focal = selected[-1]
     else:
         n_targets = _TARGET_COUNTS[template]
         amounts = (

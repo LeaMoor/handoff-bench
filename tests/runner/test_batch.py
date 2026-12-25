@@ -128,9 +128,10 @@ async def test_episode_is_graded_and_coded(
     assert saved["outcome"] == outcome
 
 
-async def test_bank_holds_the_generated_world(tmp_path) -> None:
-    world = generate(1, 3, 2)
-    spec = EpisodeConfig(cell=1, template=2, seed=3, model=SETTINGS)
+@pytest.mark.parametrize("template", [2, 6, 7])
+async def test_bank_holds_the_generated_world(tmp_path: Path, template: int) -> None:
+    world = generate(1, 3, template)
+    spec = EpisodeConfig(cell=1, template=template, seed=3, model=SETTINGS)
     row = await run(tmp_path, happy_path(world), spec)
 
     assert (row.outcome, row.other_target_errors, row.stray_charges) == ("eos", 0, 0)

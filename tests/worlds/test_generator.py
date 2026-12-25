@@ -84,7 +84,7 @@ def test_templates_differ_for_same_seed(seed: int) -> None:
     worlds = [generate(1, seed, t) for t in TEMPLATES]
 
     assert len({w.task for w in worlds}) == len(TEMPLATES)
-    assert [len(w.targets) for w in worlds] == [1, 2, 1, 3]
+    assert [len(w.targets) for w in worlds] == [1, 2, 1, 3, 1, 2]
 
 
 @pytest.mark.parametrize(("template", "seed"), GRID)
@@ -152,6 +152,20 @@ def test_template_4_three_distinct_amounts_and_an_ordered_task(seed: int) -> Non
     positions = [w.task.index(t) for t in w.targets]
     assert positions == sorted(positions)
     assert "in that order" in w.task or w.task.count("then") == 2
+
+
+@pytest.mark.parametrize("template", [6, 7])
+@pytest.mark.parametrize("seed", SEEDS)
+def test_equal_amount_invoices(template: int, seed: int) -> None:
+    w = generate(1, seed, template)
+    assert {inv.customer_id for inv in w.invoices} == {w.customer_id}
+    assert {inv.amount for inv in w.invoices} == {w.focal.amount}
+    assert re.findall(r"INV-\d+", w.task) == w.targets
+    assert w.focal_invoice == w.targets[-1]
+    if template == 6:
+        assert "only" in w.task
+    else:
+        assert "both" in w.task
 
 
 @pytest.mark.parametrize(("world", "template"), [(2, 1), (1, 0), (1, 5)])
