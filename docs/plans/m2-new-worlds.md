@@ -80,4 +80,4 @@ OpenRouter rejected all four assigned episodes with its total API-key limit
 (HTTP 403) before any model result or bank fault. The runner recorded $0 in
 charges and zero valid pairs. The failure archive belongs under `_broken/`.
 Use an authorized key with room and the original execution commit to resume
-those same IDs. The other model batches remain pending runtime access.
+those same IDs. [Live pilot results after access was restored](../results/2026-12-25/m2-statement-pilot.md)
