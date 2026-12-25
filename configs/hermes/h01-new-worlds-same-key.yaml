@@ -1,0 +1,17 @@
+# H01 exploratory Hermes full series, matching the stand's templates, seeds and conditions.
+run_id: h01-hermes-new-worlds-same-key
+orchestrator:
+  harness: hermes
+  model: anthropic/claude-sonnet-5.6
+  provider: openrouter
+  subagents: native
+  subagent_model: anthropic/claude-haiku-5.5
+  subagent_provider: openrouter
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [123, 124]
+templates: [6, 7]
+seeds: [31, 32, 33, 34, 35, 36, 37, 38, 39]
+parallel: 1
+budget_usd: 1.5
