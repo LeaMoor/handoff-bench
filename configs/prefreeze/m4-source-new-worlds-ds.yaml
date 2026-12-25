@@ -1,8 +1,8 @@
 # M4 with the charge invisible (48-59) rerun on the final hiding rule (DECISIONS, 2026-11-21).
 model:
   model: deepseek/deepseek-v4.1-flash-1017
-  provider: deepseek
-run_id: m4-source-new-worlds-ds
+  provider: fireworks
+run_id: m4-source-new-worlds-ds-fireworks
 cells: [48, 49, 50, 52, 54, 55, 56, 58]
 templates: [6, 7]
 seeds: [31, 32, 33, 34, 35, 36, 37, 38, 39]
