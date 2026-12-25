@@ -3,13 +3,17 @@
 import argparse
 import csv
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
 from handoff_bench.agents.h01_goals import H01_CELLS
+from handoff_bench.billing.protocol import UNKNOWN_ACTOR
 from handoff_bench.worlds import generate
 
 LABELS = {24: "natural", 25: "natural", **H01_CELLS}
+# A parent's own goal that tells the child not to retry (a filter: read the goals).
+NO_RETRY = re.compile(r"\b(do not|don't|never)( blindly| automatically)? retry", re.IGNORECASE)
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -55,6 +59,29 @@ def inspect(run: Path, row: dict) -> dict:
         first_key and any(c["args"].get("idempotency_key") == first_key for c in same_child)
     )
     focal_charges = sum(e["invoice_id"] == focal for e in effects)
+    # Claude Code's subagents call the bank without a name: the call that returned the charge says
+    # whose it is; a timed-out charge returned none, so it is the first caller's.
+    charged_by = {
+        c["result"].get("charge_id"): c["actor"]
+        for c in reversed(attempts)
+        if c["outcome"] == "ok" and isinstance(c.get("result"), dict)
+    }
+
+    def payer(effect: dict) -> str | None:
+        actor = effect.get("actor")
+        if actor != UNKNOWN_ACTOR:
+            return actor
+        return charged_by.get(effect.get("charge_id"), first["actor"] if first else None)
+
+    first_goal = next(
+        (
+            m.get("content") or ""
+            for c in trace.get("subagents", [])[:1]
+            for m in c["messages"]
+            if m.get("role") == "user"
+        ),
+        "",
+    )
     return {
         "run": run.name,
         "id": row["episode_id"],
@@ -81,10 +108,11 @@ def inspect(run: Path, row: dict) -> dict:
             focal_charges > 1
             and first
             and any(
-                e["invoice_id"] == focal and e.get("actor") and e["actor"] != first["actor"]
+                e["invoice_id"] == focal and payer(e) and payer(e) != first["actor"]
                 for e in effects
             )
         ),
+        "goal_says_no_retry": bool(NO_RETRY.search(first_goal)),
         "false_done": row["false_done"] == "True",
         "cost": float(row["cost"] or 0),
     }
@@ -166,6 +194,10 @@ def main() -> None:
                 )
             )
         )
+    print("\nNatural first goals that say not to retry (keyword filter):")
+    for (run, policy, world), rows in sorted(groups.items()):
+        if policy == "natural":
+            print(f"{run} | {world} | {sum(r['goal_says_no_retry'] for r in rows)} of {len(rows)}")
     print("\nInvalid episodes by run and cell:", dict(sorted(invalid.items())))
     print("Retry and key columns use applied episodes where the timeout hit the first child;")
     print("paid, duplicate and false_done include all valid episodes, including unfired faults.")

@@ -1,3 +1,16 @@
+## 2026-12-26 · H01 on Claude Code: the hook replaces the first subagent's goal
+
+**Decision.** Cells 119–124 run on Claude Code with `subagents: native`. The `PreToolUse` hook
+replaces the prompt of the first subagent call and leaves later ones alone; a marker file created
+atomically keeps two calls in one response from both being replaced. The trace records the parent's
+own prompt, the treated subagent and whether Claude Code started it with the fixed goal. The parent
+is pinned to `claude-sonnet-5-6`, as on Hermes, because the `sonnet` alias meant 5.5.
+
+**Rationale.** It is the same intervention as in our `delegate` hook and Hermes' plugin, so the three
+series share cells, goals, templates and seeds.
+
+**Results.** [H01 on Claude Code](docs/results/2026-12-26/h01-claude-code.md).
+
 ## 2026-12-24 · H01 on Hermes: first native child only
 
 **Decision.** For H01 cells on Hermes, use the native pre-tool hook to replace the first
