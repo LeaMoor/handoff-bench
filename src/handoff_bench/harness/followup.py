@@ -231,7 +231,7 @@ async def _turn(
         harness = ForkingClaudeCode(settings, native, cwd=cwd, resume=resume)
         events, trace = await harness.turn(spec, message, gateway, turn_dir / STREAM_FILE)
     denied = {
-        e.get("tool_use_id")
+        e.get("tool_use_id"): "unknown_tool"
         for e in _read_jsonl(turn_dir / HOOKS_FILE)
         if (e.get("decision") or {}).get("hookSpecificOutput", {}).get("permissionDecision")
         == "deny"
