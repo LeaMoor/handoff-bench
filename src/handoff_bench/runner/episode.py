@@ -26,10 +26,16 @@ from handoff_bench.agents.delegation import (
     register_wait,
 )
 from handoff_bench.agents.gateway import ToolGateway
+from handoff_bench.agents.h01_goals import H01_CELLS, FirstGoalOverride
 from handoff_bench.agents.loop import AgentSpec, AgentTrace, ModelCallLog, StopReason, run_agent
 from handoff_bench.agents.mcp_backend import McpBackend
 from handoff_bench.agents.model_client import ModelClient, ModelSettings, Usage
-from handoff_bench.agents.parallel import PARALLEL_SYSTEM_PROMPT, PARALLEL_TOOLS, ParallelDelegation
+from handoff_bench.agents.parallel import (
+    NATIVE_PARALLEL_PROMPT,
+    PARALLEL_SYSTEM_PROMPT,
+    PARALLEL_TOOLS,
+    ParallelDelegation,
+)
 from handoff_bench.agents.single_workflow import REVIEW_PROMPT, REVIEW_TOOL, register_review
 from handoff_bench.agents.tools import INVALID_STOPS
 from handoff_bench.billing import BillingService, EffectJournal
@@ -182,19 +188,23 @@ class EpisodeConfig(BaseModel):
         return CELLS[self.cell].ownership
 
 
-def check_native(cell: Cell) -> None:
+def check_native(cell: Cell, harness: Harness) -> None:
     """A harness's own subagents return their own words, get no rules of ours, pay one invoice,
-    and the harness sets only the keys in `NATIVE_KEYS`."""
+    and the harness sets only the keys in `NATIVE_KEYS`. M8 (two worklists, with the rules as
+    in our loop) runs on Claude Code's own subagents only."""
+    m8 = cell.ownership is not None and isinstance(harness, HarnessSettings)
     if (
         cell.block in ("partial_execution", "single_workflow", "approval")
-        or (cell.channel, cell.agent, cell.rules) != ("text", "delegated", False)
-        or cell.ownership is not None
+        or (cell.channel, cell.agent) != ("text", "delegated")
+        or (cell.rules and not m8)
+        or (cell.ownership is not None and not m8)
         or cell.safe_actions
         or cell.key not in NATIVE_KEYS
     ):
         raise UnsupportedCell(
-            f"cell {cell.number}: a harness's own subagents need one invoice, the words channel, "
-            f"no rules, no safe actions (wait, escalate) and a key from {NATIVE_KEYS}"
+            f"cell {cell.number}: a harness's own subagents need one invoice (two worklists: "
+            f"Claude Code only), the words channel, no rules, no safe actions (wait, escalate) "
+            f"and a key from {NATIVE_KEYS}"
         )
 
 
@@ -203,14 +213,24 @@ def check_harness(cell: Cell, harness: Harness) -> None:
     The M6 approval world runs its own loop, not wired to a harness."""
     if cell.block == "approval":
         raise UnsupportedCell(f"cell {cell.number}: the M6 approval world has no harness path")
+    if cell.number in H01_CELLS and harness.subagents != "native":
+        raise UnsupportedCell(f"cell {cell.number}: H01 goal intervention has no harness path")
     if harness.subagents == "native":
-        check_native(cell)
+        check_native(cell, harness)
 
 
 def _native_agents(cell: Cell, harness: Harness) -> AgentsConfig:
     """A harness's own subagents (`subagents: native`): the cell's condition with our prompts,
     the harness's subagent tool instead of `delegate`."""
-    check_native(cell)
+    check_native(cell, harness)
+    if cell.ownership is not None:
+        # M8: the worklists and rules are in the definitions of `work-a` and `work-b`.
+        return AgentsConfig(
+            orchestrator_tools=("finish",),
+            orchestrator_prompt=NATIVE_PARALLEL_PROMPT,
+            subagent_tools=NATIVE_SUB_TOOLS,
+            subagent_prompt=NATIVE_SUBAGENT_PROMPT,
+        )
     tools = tuple(t for t in _agents_for(cell).orchestrator_tools if t != "delegate")
     if isinstance(harness, HermesSettings):
         # Hermes builds its children's prompt itself; `subagent_prompt` is not sent.
@@ -331,6 +351,9 @@ async def run_episode(
     effects = EffectJournal(episode_dir / "effects.jsonl")
     fault = with_delay(FAULTS[config.fault](world, effects), config.delay, world)
     tasks: dict[str, str] = {}
+    h01_goal = (
+        FirstGoalOverride(world, H01_CELLS[config.cell]) if config.cell in H01_CELLS else None
+    )
     ownership = prepare_ownership(world, CELLS[config.cell], tasks)
     _write_json(
         episode_dir / "config.json",
@@ -360,7 +383,12 @@ async def run_episode(
                 episode_id=config.episode_id,
                 journal=CallJournal(episode_dir / "calls.jsonl"),
                 backends=[bank],
-                hooks=[*ownership.hooks, KeyHook(config.key, tasks), fault.injector],
+                hooks=[
+                    *ownership.hooks,
+                    *([h01_goal] if h01_goal else []),
+                    KeyHook(config.key, tasks),
+                    fault.injector,
+                ],
             )
             log = JsonlWriter[ModelCallLog](episode_dir / "model_calls.jsonl")
             delegate_options = dict(
@@ -411,6 +439,12 @@ async def run_episode(
     }
     if parallel is not None:
         trace_data.update(tasks=tasks, parallel_overlap=parallel.overlap)
+    if h01_goal is not None:
+        trace_data["h01_goal"] = {
+            "policy": h01_goal.policy,
+            "goal": h01_goal.goal,
+            "call_seq": h01_goal.seq,
+        }
     if isinstance(fault.injector, PartialExecution) and fault.injector.stop is not None:
         trace_data["partial_stop"] = fault.injector.stop.model_dump(mode="json")
     _write_json(episode_dir / "trace.json", trace_data)

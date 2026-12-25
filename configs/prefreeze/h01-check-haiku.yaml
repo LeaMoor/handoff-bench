@@ -1,0 +1,13 @@
+# Paired smoke: all instructions and both timeout worlds; three templates, one seed each.
+run_id: h01-check-qwen-haiku
+model:
+  model: qwen/qwen3.7-flash
+  provider: alibaba
+subagent_model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [24, 25, 119, 120, 121, 122, 123, 124]
+templates: [1, 2, 3]
+seeds: [1]
+parallel: 2
+budget_usd: 0.30

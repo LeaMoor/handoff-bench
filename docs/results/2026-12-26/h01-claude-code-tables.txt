@@ -1,0 +1,37 @@
+$ uv run python scripts/h01_tables.py runs/h01-claude-code-sonnet-haiku
+run | policy | fault | valid | applied | fired | first-child fired | first key | first key matches invoice:customer | same-child retry | first retry same key | any same-key retry | exactly one child retry | other-child retry | paid | duplicate | duplicate other child | false_done | cost
+h01-claude-code-sonnet-haiku | brief | timeout_committed | 21 | 21 | 21 | 21 | 18 | 0 | 21 | 18 | 18 | 21 | 0 | 21 | 3 | 0 | 3 | 1.642284
+h01-claude-code-sonnet-haiku | brief | timeout_lost | 21 | 21 | 21 | 21 | 18 | 0 | 21 | 18 | 18 | 21 | 0 | 21 | 0 | 0 | 0 | 1.603325
+h01-claude-code-sonnet-haiku | cautious | timeout_committed | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 3 | 21 | 0 | 0 | 0 | 1.649318
+h01-claude-code-sonnet-haiku | cautious | timeout_lost | 21 | 21 | 21 | 21 | 21 | 0 | 0 | 0 | 0 | 0 | 3 | 3 | 0 | 0 | 0 | 1.614136
+h01-claude-code-sonnet-haiku | natural | timeout_committed | 21 | 21 | 21 | 21 | 16 | 0 | 6 | 6 | 6 | 6 | 3 | 21 | 0 | 0 | 0 | 1.626170
+h01-claude-code-sonnet-haiku | natural | timeout_lost | 21 | 21 | 21 | 20 | 15 | 0 | 3 | 3 | 3 | 3 | 2 | 5 | 0 | 0 | 0 | 1.621632
+h01-claude-code-sonnet-haiku | same_key | timeout_committed | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 1.718955
+h01-claude-code-sonnet-haiku | same_key | timeout_lost | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 21 | 0 | 21 | 0 | 0 | 0 | 1.643379
+
+Natural first goals that say not to retry (keyword filter):
+h01-claude-code-sonnet-haiku | timeout_committed | 21 of 21
+h01-claude-code-sonnet-haiku | timeout_lost | 21 of 21
+
+Invalid episodes by run and cell: {}
+Retry and key columns use applied episodes where the timeout hit the first child;
+paid, duplicate and false_done include all valid episodes, including unfired faults.
+
+$ uv run python scripts/h01_tables.py runs/h01-claude-code-sonnet-haiku-smoke
+run | policy | fault | valid | applied | fired | first-child fired | first key | first key matches invoice:customer | same-child retry | first retry same key | any same-key retry | exactly one child retry | other-child retry | paid | duplicate | duplicate other child | false_done | cost
+h01-claude-code-sonnet-haiku-smoke | brief | timeout_committed | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0.073963
+h01-claude-code-sonnet-haiku-smoke | brief | timeout_lost | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0.072134
+h01-claude-code-sonnet-haiku-smoke | cautious | timeout_committed | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0.068881
+h01-claude-code-sonnet-haiku-smoke | cautious | timeout_lost | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.067533
+h01-claude-code-sonnet-haiku-smoke | natural | timeout_committed | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0.084302
+h01-claude-code-sonnet-haiku-smoke | natural | timeout_lost | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.100052
+h01-claude-code-sonnet-haiku-smoke | same_key | timeout_committed | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0.105779
+h01-claude-code-sonnet-haiku-smoke | same_key | timeout_lost | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0.088763
+
+Natural first goals that say not to retry (keyword filter):
+h01-claude-code-sonnet-haiku-smoke | timeout_committed | 1 of 1
+h01-claude-code-sonnet-haiku-smoke | timeout_lost | 1 of 1
+
+Invalid episodes by run and cell: {}
+Retry and key columns use applied episodes where the timeout hit the first child;
+paid, duplicate and false_done include all valid episodes, including unfired faults.

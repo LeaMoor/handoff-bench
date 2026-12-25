@@ -1,0 +1,13 @@
+# One low-cost test of the H01 goal intervention before the paired smoke.
+run_id: h01-smoke-haiku
+model:
+  model: qwen/qwen3.7-flash
+  provider: alibaba
+subagent_model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [121]
+templates: [1]
+seeds: [1]
+parallel: 1
+budget_usd: 0.10

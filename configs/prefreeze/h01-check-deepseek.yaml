@@ -1,0 +1,13 @@
+# Same paired smoke with DeepSeek as the subagent, pinned to Fireworks.
+run_id: h01-check-qwen-deepseek
+model:
+  model: qwen/qwen3.7-flash
+  provider: alibaba
+subagent_model:
+  model: deepseek/deepseek-v4.1-flash-1017
+  provider: fireworks
+cells: [24, 25, 119, 120, 121, 122, 123, 124]
+templates: [1, 2, 3]
+seeds: [1]
+parallel: 2
+budget_usd: 0.40

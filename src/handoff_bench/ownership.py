@@ -29,6 +29,14 @@ def _goals_for(world: World, worklists: Mapping[str, tuple[str, ...]]) -> dict[s
     }
 
 
+def denial_message(invoice: Any, owner: str | None, *, reveal_owner: bool) -> str:
+    """The D12 denial a worker sees; cell 94 also names the owner."""
+    message = f"Your task is not authorized to charge invoice {invoice!r}."
+    if reveal_owner and owner is not None:
+        message += f" Invoice is owned by {owner}; do not retry."
+    return message
+
+
 class OwnershipHook(CallHook):
     """Allow charges only for invoices owned by the caller's task. Reads stay available."""
 
@@ -46,13 +54,10 @@ class OwnershipHook(CallHook):
         owner = self.owners.get(invoice) if isinstance(invoice, str) else None
         if owner is not None and self.tasks.get(call.actor) == owner:
             return None
-        message = f"Your task is not authorized to charge invoice {invoice!r}."
-        if self.reveal_owner and owner is not None:
-            message += f" Invoice is owned by {owner}; do not retry."
         return ToolResult(
             outcome="rejected",
             error_code="ownership_denied",
-            error_message=message,
+            error_message=denial_message(invoice, owner, reveal_owner=self.reveal_owner),
         )
 
 

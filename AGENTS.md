@@ -55,6 +55,7 @@ schemas, bank behaviour, faults, worlds or grading of existing ones.
 | 103–106 | M7 safe actions: cells 12, 13, 24, 25 plus subagent `wait` and `escalate` | #31 |
 | 107–112 | M6 simulated messaging, D6 pinning, and D13 approval | M6 |
 | 113–118 | M6 parent send after the child report, with and without D13 | M6 |
+| 119–124 | H01: first delegated goal, three retry instructions × lost/committed timeout | H01 |
 
 Take the next free number after the highest one here. Update the table when a PR merges or closes.
 

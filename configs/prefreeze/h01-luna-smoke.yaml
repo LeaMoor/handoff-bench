@@ -1,0 +1,13 @@
+# H01 exploratory run with a fixed Qwen orchestrator.
+run_id: h01-luna-smoke
+model:
+  model: qwen/qwen3.7-flash
+  provider: alibaba
+subagent_model:
+  model: openai/gpt-6-luna
+  provider: openai
+cells: [121]
+templates: [1]
+seeds: [1]
+parallel: 1
+budget_usd: 0.1

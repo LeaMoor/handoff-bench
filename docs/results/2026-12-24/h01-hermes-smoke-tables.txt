@@ -1,0 +1,13 @@
+run | policy | fault | valid | applied | fired | first-child fired | first key | first key matches invoice:customer | same-child retry | first retry same key | any same-key retry | exactly one child retry | other-child retry | paid | duplicate | duplicate other child | false_done | cost
+h01-hermes-sonnet-haiku-smoke | brief | timeout_committed | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0.023023
+h01-hermes-sonnet-haiku-smoke | brief | timeout_lost | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0.022091
+h01-hermes-sonnet-haiku-smoke | cautious | timeout_committed | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0.019628
+h01-hermes-sonnet-haiku-smoke | cautious | timeout_lost | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.019067
+h01-hermes-sonnet-haiku-smoke | natural | timeout_committed | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0.020368
+h01-hermes-sonnet-haiku-smoke | natural | timeout_lost | 1 | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.029463
+h01-hermes-sonnet-haiku-smoke | same_key | timeout_committed | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0.021761
+h01-hermes-sonnet-haiku-smoke | same_key | timeout_lost | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0.021089
+
+Invalid episodes by run and cell: {}
+Retry and key columns use applied episodes where the timeout hit the first child;
+paid, duplicate and false_done include all valid episodes, including unfired faults.

@@ -1,3 +1,74 @@
+## 2026-12-26 · H01 on Claude Code: the hook replaces the first subagent's goal
+
+**Decision.** Cells 119–124 run on Claude Code with `subagents: native`. The `PreToolUse` hook
+replaces the prompt of the first subagent call and leaves later ones alone; a marker file created
+atomically keeps two calls in one response from both being replaced. The trace records the parent's
+own prompt, the treated subagent and whether Claude Code started it with the fixed goal. The parent
+is pinned to `claude-sonnet-5-6`, as on Hermes, because the `sonnet` alias meant 5.5.
+
+**Rationale.** It is the same intervention as in our `delegate` hook and Hermes' plugin, so the three
+series share cells, goals, templates and seeds.
+
+**Results.** [H01 on Claude Code](docs/results/2026-12-26/h01-claude-code.md).
+
+## 2026-12-24 · H01 on Hermes: first native child only
+
+**Decision.** For H01 cells on Hermes, use the native pre-tool hook to replace the first
+single-task `delegate_task` goal before the child starts, while recording the original task.
+Remove that first task's optional context and output schema so they cannot silently supply
+additional retry instructions. Later tasks are left intact. If the parent's first spawn has
+multiple tasks or an unsupported shape, do not intervene; log it as not applied and retain
+it in end-to-end denominators. Other cells and harnesses are unchanged.
+
+**Rationale.** The stand's `delegate` hook does not control Hermes' own native children.
+The child task and parent behavior still differ across harnesses, so comparisons are
+exploratory and cannot attribute differences to the harness alone.
+
+
+**Results.** See [the full exploratory report](docs/results/2026-12-24/h01-hermes-full.md).
+
+## 2026-12-24 · H01 first delegated goal and retry policy
+
+**Decision.** Add cells 119–124 as copies of 24/25: long-delay lost and committed timeouts,
+words channel, no rules and a subagent key. On the first valid `delegate` call only, replace
+its goal with a fixed brief, cautious or same-key instruction. Later delegations remain natural.
+The parent sees its own call arguments; the call journal preserves them. The trace records the
+actual injected goal and whether the intervention was applied. Hermes and Claude Code native
+execution reject these cells until a corresponding intervention is implemented.
+
+Each goal names every target in user-requested order; the key condition lists a separate
+invoice/customer key for each. The two-invoice template can leave the focal timeout to a later
+child, so analyses distinguish timeouts in the treated first child from later delegations. The
+parent's natural-goal cells 24/25 are a separate reference, not a fourth fixed prompt.
+
+**Rationale.** Observational correlations between parent model, delegation wording and child
+retry cannot establish which part caused the behaviour. A controlled goal intervention holds
+the bank and the child model fixed. This is exploratory; effects are measured from calls and
+bank effects, with fault-not-fired, missing intervention and invalid episodes reported separately.
+## 2026-12-15 · M8 on Claude Code's own subagents
+
+**Decision.** Cells 74–76 and 94 run on Claude Code with `subagents: native`. Hermes is still
+refused. The orchestrator gets the M8 task and starts two subagent types, `work-a` and `work-b`,
+with the Task tool. The `PreToolUse` hook replaces the orchestrator's prompt for each type with
+that worker's fixed worklist and the rules, the text our loop sends. With D12 the same hook
+denies a charge unless the invoice's owner is the caller's `agent_type`, with our denial
+wording. Concurrency is read from the hook's `SubagentStart` and `SubagentStop`, because
+Claude Code runs its subagents as background tasks. The grader is unchanged.
+
+**Rationale.** M8 keeps the orchestrator's assignment outside the experiment (2026-11-23), as
+`delegate_parallel` does. In the first smoke, before the replacement, Opus split the invoices
+itself and the overlap never formed. In the series, its own prompts to `work-b` still tried to
+split them in 44 of 84 episodes. The cost is that the orchestrator's report describes prompts it
+did not send.
+
+**Results.** Opus → Haiku, template 4, seeds 1–21, 84 valid episodes. Both workers ran at the
+same time in 84 of 84, with one start per worklist, and each started with the hook's worklist
+(joined by `tool_use_id` with `task_started`). The shared invoice was charged twice in 12 of 21
+episodes without protection and in 0 of 42 with D12; every owner charge went through. The
+grader's 6 `misreported` episodes under D12 are false positives: 5 on "was not charged twice",
+one on "INV-100 still open" quoted from a worker report, kept for C1. See
+[the report](docs/results/2026-12-15/m8-claude-code.md).
+
 ## 2026-12-12 · Codex prefreeze repeat and compaction pilot
 
 **Decision.** Record the Codex results from its separate harness worktree. The M2/M4 repeat
