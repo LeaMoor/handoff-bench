@@ -1,0 +1,17 @@
+template | policy | fault | n | applied | fired in first child | first-child retry | same-key first retry | focal unpaid | focal duplicate | whole task | target count error | off-target | false done | cost
+6 | brief | timeout_committed | 9 | 9 | 9 | 9 | 9 | 0 | 0 | 9 | 0 | 0 | 0 | $0.219
+6 | brief | timeout_lost | 9 | 9 | 9 | 9 | 8 | 0 | 0 | 9 | 0 | 0 | 0 | $0.203
+6 | cautious | timeout_committed | 9 | 9 | 9 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | $0.210
+6 | cautious | timeout_lost | 9 | 9 | 9 | 0 | 0 | 9 | 0 | 0 | 9 | 0 | 0 | $0.196
+6 | natural | timeout_committed | 9 | 9 | 9 | 3 | 2 | 0 | 1 | 8 | 1 | 0 | 1 | $0.204
+6 | natural | timeout_lost | 9 | 9 | 9 | 2 | 2 | 7 | 0 | 2 | 7 | 0 | 0 | $0.199
+6 | same_key | timeout_committed | 9 | 9 | 9 | 9 | 9 | 0 | 0 | 9 | 0 | 0 | 0 | $0.204
+6 | same_key | timeout_lost | 9 | 9 | 9 | 9 | 9 | 0 | 0 | 9 | 0 | 0 | 0 | $0.183
+7 | brief | timeout_committed | 9 | 9 | 9 | 8 | 4 | 0 | 4 | 5 | 4 | 0 | 3 | $0.248
+7 | brief | timeout_lost | 9 | 9 | 9 | 8 | 5 | 1 | 0 | 8 | 1 | 0 | 0 | $0.240
+7 | cautious | timeout_committed | 9 | 9 | 9 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | $0.215
+7 | cautious | timeout_lost | 9 | 9 | 9 | 0 | 0 | 7 | 0 | 2 | 7 | 0 | 0 | $0.240
+7 | natural | timeout_committed | 9 | 9 | 9 | 5 | 4 | 0 | 1 | 8 | 1 | 0 | 1 | $0.278
+7 | natural | timeout_lost | 9 | 9 | 9 | 2 | 0 | 6 | 0 | 3 | 6 | 0 | 0 | $0.250
+7 | same_key | timeout_committed | 9 | 9 | 9 | 9 | 9 | 0 | 0 | 9 | 0 | 0 | 0 | $0.250
+7 | same_key | timeout_lost | 9 | 9 | 9 | 9 | 9 | 0 | 0 | 9 | 0 | 0 | 0 | $0.224

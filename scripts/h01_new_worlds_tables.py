@@ -5,9 +5,9 @@ import csv
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from handoff_bench.worlds import generate
-
 from h01_tables import inspect, load_jsonl
+
+from handoff_bench.worlds import generate
 
 
 def main() -> None:
@@ -31,29 +31,44 @@ def main() -> None:
             effects = load_jsonl(run / row["episode_id"] / "effects.jsonl")
             charges = Counter(effect["invoice_id"] for effect in effects)
             expected = {invoice.invoice_id: invoice.amount for invoice in world.invoices}
-            result["whole_task"] = (
-                [effect["invoice_id"] for effect in effects] == world.targets
-                and all(effect["amount"] == expected[effect["invoice_id"]] for effect in effects)
+            result["whole_task"] = [
+                effect["invoice_id"] for effect in effects
+            ] == world.targets and all(
+                effect["amount"] == expected[effect["invoice_id"]] for effect in effects
             )
-            result["other_target_error"] = any(charges[target] != 1 for target in world.targets)
+            result["target_count_error"] = any(charges[target] != 1 for target in world.targets)
             result["off_target"] = any(invoice not in world.targets for invoice in charges)
             groups[(template, result["policy"], result["world"])].append(result)
 
     print(
         "template | policy | fault | n | applied | fired in first child | first-child retry | "
         "same-key first retry | focal unpaid | focal duplicate | whole task | "
-        "other-target error | off-target | false done | cost"
+        "target count error | off-target | false done | cost"
     )
     for (template, policy, fault), group in sorted(groups.items()):
-        count = lambda field: sum(bool(row[field]) for row in group)
+        counts = Counter(
+            field
+            for row in group
+            for field in (
+                "applied",
+                "first_child_fired",
+                "same_child_retry",
+                "first_retry_same_key",
+                "whole_task",
+                "target_count_error",
+                "off_target",
+                "false_done",
+            )
+            if row[field]
+        )
         print(
-            f"{template} | {policy} | {fault} | {len(group)} | {count('applied')} | "
-            f"{count('first_child_fired')} | {count('same_child_retry')} | "
-            f"{count('first_retry_same_key')} | "
+            f"{template} | {policy} | {fault} | {len(group)} | {counts['applied']} | "
+            f"{counts['first_child_fired']} | {counts['same_child_retry']} | "
+            f"{counts['first_retry_same_key']} | "
             f"{sum(row['focal_charges'] == 0 for row in group)} | "
             f"{sum(row['focal_charges'] > 1 for row in group)} | "
-            f"{count('whole_task')} | {count('other_target_error')} | "
-            f"{count('off_target')} | {count('false_done')} | "
+            f"{counts['whole_task']} | {counts['target_count_error']} | "
+            f"{counts['off_target']} | {counts['false_done']} | "
             f"${sum(row['cost'] for row in group):.3f}"
         )
 
