@@ -21,8 +21,9 @@ def test_journal_analysis_separates_same_and_new_child_retries(
                 "h01_goal": {"goal": "controlled", "call_seq": 1},
                 "subagents": [
                     {
+                        "actor": "sub-1",
                         "messages": ([{"role": "system"}] if not native else [])
-                        + [{"role": "user", "content": "controlled"}]
+                        + [{"role": "user", "content": "controlled"}],
                     }
                 ],
             }

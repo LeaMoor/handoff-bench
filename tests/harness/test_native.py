@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from handoff_bench.agents.call_journal import CallJournal
 from handoff_bench.agents.delegation import SUBAGENT_RULES
+from handoff_bench.agents.h01_goals import H01_CELLS, controlled_goal
 from handoff_bench.agents.model_client import ModelSettings
 from handoff_bench.cells import find_cell
 from handoff_bench.harness.claude_code import HarnessSettings
@@ -403,3 +404,69 @@ def test_a_second_copy_of_one_worker_type_is_not_overlap() -> None:
     assert not concurrent(copies)
     assert not concurrent([hook("Start", "a1", "work-a"), hook("Start", "a1", "work-a")])
     assert concurrent([hook("Start", "a1", "work-a"), hook("Start", "b1", "work-b")])
+
+
+def first_call(tool_use_id: str, prompt: str = "Pay INV-1.") -> dict:
+    return {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Agent",
+        "tool_use_id": tool_use_id,
+        "tool_input": {"subagent_type": "payer", "prompt": prompt, "description": "pay"},
+    }
+
+
+def test_h01_hook_replaces_only_the_first_subagent_prompt(tmp_path) -> None:
+    marker = tmp_path / "first.json"
+    policy = POLICY.model_copy(update={"first_goal": "Fixed goal.", "first_marker": marker})
+    assert decide(first_call("t0", "  "), policy) == {}  # an empty prompt is not the first call
+    out = decide(first_call("t1"), policy)["hookSpecificOutput"]["updatedInput"]
+    assert out == {"subagent_type": "payer", "prompt": "Fixed goal.", "description": "pay"}
+    assert decide(first_call("t2"), policy) == {}
+    assert json.loads(marker.read_text()) == {"tool_use_id": "t1", "original": "Pay INV-1."}
+
+
+@pytest.mark.parametrize("cell", [121, 123])
+async def test_h01_with_claude_codes_own_subagents(tmp_path, monkeypatch, cell) -> None:
+    world = generate(1, 1, 1)
+    invoice = world.invoices[0]
+    charge = {"invoice_id": invoice.invoice_id, "customer_id": world.customer_id, "amount": 1}
+    first = {"prompt": "Pay it, retry until done.", "turns": [[["create_charge", charge]]]}
+    again = {"prompt": "Check and pay if needed.", "turns": []}
+    plan = [[["Agent", first]], [["Agent", again]], [FINISH]]
+    monkeypatch.setenv("FAKE_CLAUDE_PLAN", json.dumps(plan))
+    settings = HarnessSettings(
+        model="fake", binary=fake_binary(tmp_path), finish_grace_s=5, subagents="native"
+    )
+    config = EpisodeConfig(cell=cell, template=1, seed=1, orchestrator=settings)
+    await run_one(config, None, run_dir=tmp_path, run_id="t")  # type: ignore[arg-type]
+
+    trace = json.loads((tmp_path / config.episode_id / "trace.json").read_text())
+    goal = controlled_goal(world, H01_CELLS[cell])
+    assert trace["h01_goal"] == {
+        "policy": H01_CELLS[cell],
+        "goal": goal,
+        "original": "Pay it, retry until done.",
+        "actor": "sub-1",
+        "call_seq": 1,
+        "started": True,
+    }
+    first_messages = [s["messages"][1]["content"] for s in trace["subagents"]]
+    assert first_messages == [goal, "Check and pay if needed."]  # later calls are left alone
+
+
+def test_h01_runs_on_native_harnesses_only() -> None:
+    def batch(harness):
+        return BatchConfig(
+            model=ModelSettings(model="fake/model", provider="fake"),
+            orchestrator=harness,
+            cells=[119, 120, 121, 122, 123, 124],
+            templates=[1],
+            seeds=[1],
+            parallel=1,
+            budget_usd=1,
+        )
+
+    batch(HarnessSettings(model="fake", subagents="native"))
+    batch(HermesSettings(model="fake", subagents="native"))
+    with pytest.raises(ValidationError, match="H01 goal intervention has no harness path"):
+        batch(HarnessSettings(model="fake"))

@@ -1,0 +1,17 @@
+# H01 on Claude Code, smoke: Sonnet starts its own Haiku subagents (Task tool); the hook replaces
+# the first subagent's prompt in 119-124, and 24, 25 keep the parent's own goal. One template and
+# seed, as configs/hermes/h01-sonnet-haiku-smoke.yaml. Pro subscription. `model` is unused.
+run_id: h01-claude-code-sonnet-haiku-smoke
+orchestrator:
+  harness: claude_code
+  model: sonnet
+  subagents: native
+  subagent_model: haiku
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells: [24, 25, 119, 120, 121, 122, 123, 124]
+templates: [1]
+seeds: [1]
+parallel: 1
+budget_usd: 5

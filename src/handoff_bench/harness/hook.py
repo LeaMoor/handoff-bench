@@ -9,7 +9,10 @@ JSON on stdin. The hook appends the event to the episode's `hooks.jsonl` and, be
 - in M8, replaces the orchestrator's prompt for `work-a` or `work-b` with that worklist
   (`goals`), so the orchestrator chooses when to start a worker, not what it pays, as with
   `delegate_parallel` in our loop;
-- in M8 with D12 (`owners`), refuses a subagent's charge for an invoice its type does not own.
+- in M8 with D12 (`owners`), refuses a subagent's charge for an invoice its type does not own;
+- in H01 (`first_goal`), replaces the prompt of the orchestrator's first subagent call only. The
+  first call to claim `first_marker` (created atomically) gets it, so two calls in one response
+  cannot both be replaced; the marker keeps that call's id and the orchestrator's prompt.
 """
 
 import json
@@ -41,6 +44,8 @@ class HookPolicy(BaseModel):
     owners: dict[str, str] | None = None  # D12: invoice -> the subagent type that may charge it
     reveal_owner: bool = False  # cell 94: the denial names the owner
     goals: dict[str, str] | None = None  # M8: subagent type -> the prompt it gets
+    first_goal: str | None = None  # H01: the prompt of the first subagent call
+    first_marker: Path | None = None  # H01: created by the call that got `first_goal`
 
 
 def key_args(key: KeySource, args: dict[str, Any], agent_id: str) -> dict[str, Any]:
@@ -66,6 +71,10 @@ def decide(event: dict[str, Any], policy: HookPolicy) -> dict[str, Any]:
     if tool in SUBAGENT_TOOLS and policy.goals and args.get("subagent_type") in policy.goals:
         sent = args | {"prompt": policy.goals[args["subagent_type"]]}
         return _pre_tool(permissionDecision="allow", updatedInput=sent)
+    if tool in SUBAGENT_TOOLS and policy.first_goal is not None and _claim_first(event, policy):
+        return _pre_tool(
+            permissionDecision="allow", updatedInput=args | {"prompt": policy.first_goal}
+        )
     prefix = next((p for p in BANK_PREFIXES if tool.startswith(p)), None)
     if prefix is None:
         return {}
@@ -86,6 +95,19 @@ def decide(event: dict[str, Any], policy: HookPolicy) -> dict[str, Any]:
         if sent != args:
             return _pre_tool(permissionDecision="allow", updatedInput=sent)
     return {}
+
+
+def _claim_first(event: dict[str, Any], policy: HookPolicy) -> bool:
+    """True for the first subagent call with a prompt: it creates the marker."""
+    prompt = (event.get("tool_input") or {}).get("prompt")
+    if policy.first_marker is None or not isinstance(prompt, str) or not prompt.strip():
+        return False
+    try:
+        with policy.first_marker.open("x", encoding="utf-8") as f:
+            json.dump({"tool_use_id": event.get("tool_use_id"), "original": prompt}, f)
+    except FileExistsError:
+        return False
+    return True
 
 
 def _pre_tool(**fields: Any) -> dict[str, Any]:

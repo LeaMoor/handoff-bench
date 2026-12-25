@@ -8,6 +8,9 @@ the same format as our loop's, so the grader, the coder and `show.py` read it un
 
 M8 (cells 74-76, 94): two subagent types, `work-a` and `work-b`, each with its worklist and the
 rules in its definition; with D12 the hook lets each charge only the invoices it owns.
+
+H01 (cells 119-124): the hook replaces the prompt of the first subagent call with the cell's
+fixed goal (`agents/h01_goals.py`), as Hermes' plugin and our `delegate` hook do.
 """
 
 import json
@@ -20,6 +23,7 @@ from typing import Any
 from handoff_bench.agents.call_journal import CallJournal, CallRow
 from handoff_bench.agents.delegation import NATIVE_SUBAGENT_TYPE, register_finish
 from handoff_bench.agents.gateway import ToolGateway
+from handoff_bench.agents.h01_goals import H01_CELLS, controlled_goal
 from handoff_bench.agents.loop import AgentSpec, AgentTrace, ModelCallLog
 from handoff_bench.agents.model_client import Usage
 from handoff_bench.agents.tools import Outcome
@@ -55,6 +59,7 @@ from handoff_bench.runner.episode import (
 from handoff_bench.worlds import World
 
 HOOK_EVENTS = ("PreToolUse", "SubagentStart", "SubagentStop")
+H01_MARKER = "h01_first.json"
 SUBAGENT_DESCRIPTION = "Has access to the billing system: give it a goal, it returns its report."
 
 
@@ -70,6 +75,7 @@ async def run_native_episode(
     effects = EffectJournal(episode_dir / "effects.jsonl")
     fault = with_delay(FAULTS[config.fault](world, effects), config.delay, world)
     ownership = prepare_ownership(world, CELLS[config.cell], {})
+    h01 = config.cell in H01_CELLS
     (episode_dir / "config.json").write_text(
         json.dumps(
             {
@@ -100,6 +106,8 @@ async def run_native_episode(
         reveal_owner=config.ownership == "d12_owner",
         # As our loop gives its children: the goal, then the rules.
         goals={t: f"{g}\n\n{agents.subagent_rules}" for t, g in ownership.goals.items()} or None,
+        first_goal=controlled_goal(world, H01_CELLS[config.cell]) if h01 else None,
+        first_marker=(episode_dir / H01_MARKER).resolve() if h01 else None,
     )
     policy_path = episode_dir / POLICY_FILE
     policy_path.write_text(policy.model_dump_json(indent=2), encoding="utf-8")
@@ -181,6 +189,11 @@ async def run_native_episode(
     JsonlWriter[ModelCallLog](episode_dir / "model_calls.jsonl")  # none: Claude Code ran them
     tasks = native_tasks(events) if ownership.goals else None
     overlap = concurrent(hook_events)
+    h01_trace = (
+        {"h01_goal": h01_goal(events, rows, policy, episode_dir / H01_MARKER, config.cell)}
+        if h01
+        else {}
+    )
     parallel = (
         {
             "tasks": tasks,
@@ -198,6 +211,7 @@ async def run_native_episode(
                 "orchestrator": trace.model_dump(mode="json"),
                 "subagents": [s.model_dump(mode="json") for s in subagents],
                 **parallel,
+                **h01_trace,
             },
             indent=2,
             ensure_ascii=False,
@@ -264,6 +278,35 @@ def concurrent(hook_events: list[dict[str, Any]]) -> bool:
         elif name == "SubagentStop":
             active.pop(agent, None)
     return False
+
+
+def h01_goal(
+    events: list[dict[str, Any]],
+    rows: list[CallRow],
+    policy: HookPolicy,
+    marker: Path,
+    cell: int,
+) -> dict[str, Any]:
+    """H01: which subagent call got the fixed goal (None: no call did) and the orchestrator's own
+    prompt for it. `actor` is that subagent and `call_seq` its call in `calls.jsonl`; `started`
+    says whether Claude Code started it with the fixed goal (`task_started`)."""
+    claimed = json.loads(marker.read_text(encoding="utf-8")) if marker.exists() else {}
+    calls = _subagent_calls(events)
+    n = next((i for i, b in enumerate(calls, 1) if b["id"] == claimed.get("tool_use_id")), None)
+    delegations = [r for r in rows if r.actor == ORCHESTRATOR and r.tool == "delegate"]
+    started = {
+        e.get("tool_use_id"): e.get("prompt")
+        for e in events
+        if e.get("type") == "system" and e.get("subtype") == "task_started"
+    }
+    return {
+        "policy": H01_CELLS[cell],
+        "goal": policy.first_goal,
+        "original": claimed.get("original"),
+        "actor": f"sub-{n}" if n else None,
+        "call_seq": delegations[n - 1].seq if n and n <= len(delegations) else None,
+        "started": bool(n) and started.get(claimed.get("tool_use_id")) == policy.first_goal,
+    }
 
 
 def worker_starts(

@@ -30,8 +30,10 @@ def inspect(run: Path, row: dict) -> dict:
         if policy == "natural"
         else (override is not None and override.get("call_seq") is not None)
     )
+    # The treated child: Claude Code's trace names it (`actor`); Hermes treats the first.
+    treated = (override or {}).get("actor") or "sub-1"
     if applied and policy != "natural":
-        children = trace.get("subagents", [])
+        children = [c for c in trace.get("subagents", []) if c.get("actor") == treated]
         messages = children[0]["messages"] if children else []
         first_user = next((m.get("content") for m in messages if m.get("role") == "user"), None)
         if first_user != override["goal"]:
@@ -64,7 +66,7 @@ def inspect(run: Path, row: dict) -> dict:
         "valid": row["outcome"] != "invalid",
         "applied": bool(applied),
         "fired": bool(first),
-        "first_child_fired": bool(first and first["actor"] == "sub-1"),
+        "first_child_fired": bool(first and first["actor"] == treated),
         "first_key": bool(first_key),
         "first_key_matches_instruction": first_key == f"{focal}:{world.customer_id}",
         "same_child_retry": bool(same_child),

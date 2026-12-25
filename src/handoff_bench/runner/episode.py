@@ -213,7 +213,7 @@ def check_harness(cell: Cell, harness: Harness) -> None:
     The M6 approval world runs its own loop, not wired to a harness."""
     if cell.block == "approval":
         raise UnsupportedCell(f"cell {cell.number}: the M6 approval world has no harness path")
-    if cell.number in H01_CELLS and not isinstance(harness, HermesSettings):
+    if cell.number in H01_CELLS and harness.subagents != "native":
         raise UnsupportedCell(f"cell {cell.number}: H01 goal intervention has no harness path")
     if harness.subagents == "native":
         check_native(cell, harness)
