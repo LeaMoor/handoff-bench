@@ -177,11 +177,21 @@ async def run_native_episode(
     journal = CallJournal(episode_dir / "calls.jsonl")
     for row in rows:
         journal.write(row)
-    subagents = native_subagents(events, agents.subagent_prompt, policy.goals or {})
+    subagents = native_subagents(events, agents.subagent_prompt)
     JsonlWriter[ModelCallLog](episode_dir / "model_calls.jsonl")  # none: Claude Code ran them
     tasks = native_tasks(events) if ownership.goals else None
     overlap = concurrent(hook_events)
-    parallel = {"tasks": tasks, "parallel_overlap": overlap} if ownership.goals else {}
+    parallel = (
+        {
+            "tasks": tasks,
+            "parallel_overlap": overlap,
+            **worker_checks(
+                worker_starts(events, hook_events), ownership.goals, policy.goals or {}
+            ),
+        }
+        if ownership.goals
+        else {}
+    )
     (episode_dir / "trace.json").write_text(
         json.dumps(
             {
@@ -240,19 +250,78 @@ def native_tasks(events: list[dict[str, Any]]) -> dict[str, str]:
 
 
 def concurrent(hook_events: list[dict[str, Any]]) -> bool:
-    """Did two subagents run at once: one started before another stopped (the hook's
-    `SubagentStart` and `SubagentStop`). Claude Code runs its subagents as background tasks, so
-    the result of a subagent call says only that it started."""
-    active: set[Any] = set()
+    """Did subagents of two different types run at once: one started before another type's
+    stopped (the hook's `SubagentStart` and `SubagentStop`). A repeated event or a second copy of
+    the same type does not count. Claude Code runs its subagents as background tasks, so the
+    result of a subagent call says only that it started."""
+    active: dict[Any, Any] = {}
     for event in hook_events:
-        name = event.get("hook_event_name")
+        name, agent = event.get("hook_event_name"), event.get("agent_id")
         if name == "SubagentStart":
-            if active:
+            if any(kind != event.get("agent_type") for kind in active.values()):
                 return True
-            active.add(event.get("agent_id"))
+            active[agent] = event.get("agent_type")
         elif name == "SubagentStop":
-            active.discard(event.get("agent_id"))
+            active.pop(agent, None)
     return False
+
+
+def worker_starts(
+    events: list[dict[str, Any]], hook_events: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Each subagent call, joined by `tool_use_id`: the orchestrator's response, the type, the
+    prompt it wrote, the prompt our hook sent instead (None if the hook did not replace it), and
+    the prompt Claude Code started the subagent with (its `task_started` event; None if absent)."""
+    hooked = {
+        e.get("tool_use_id"): (
+            ((e.get("decision") or {}).get("hookSpecificOutput") or {}).get("updatedInput") or {}
+        ).get("prompt")
+        for e in hook_events
+        if e.get("hook_event_name") == "PreToolUse" and e.get("tool_name") in SUBAGENT_TOOLS
+    }
+    started = {
+        e.get("tool_use_id"): e.get("prompt")
+        for e in events
+        if e.get("type") == "system" and e.get("subtype") == "task_started"
+    }
+    response = {
+        block["id"]: (event.get("message") or {}).get("id")
+        for event in events
+        if event.get("type") == "assistant" and not event.get("parent_tool_use_id")
+        for block in (event.get("message") or {}).get("content") or []
+        if isinstance(block, dict) and block.get("type") == "tool_use"
+    }
+    return [
+        {
+            "tool_use_id": block["id"],
+            "response": response.get(block["id"]),
+            "type": (block.get("input") or {}).get("subagent_type", ""),
+            "written": (block.get("input") or {}).get("prompt", ""),
+            "hooked": hooked.get(block["id"]),
+            "started": started.get(block["id"]),
+        }
+        for block in _subagent_calls(events)
+    ]
+
+
+def worker_checks(
+    starts: list[dict[str, Any]], worklists: dict[str, str], goals: dict[str, str]
+) -> dict[str, Any]:
+    """M8 launch checks: one start per assigned worklist, both in one response, and each started
+    with the hook's prompt, which is that worklist's goal (`goals`, from the hook policy)."""
+    types = sorted(s["type"] for s in starts)
+    return {
+        "worker_starts": starts,
+        "one_start_per_worklist": types == sorted(worklists),
+        "started_in_one_response": any(
+            sorted(s["type"] for s in starts if s["response"] == r) == sorted(worklists)
+            for r in {s["response"] for s in starts}
+        ),
+        "dispatched_worklists": bool(starts)
+        and all(
+            s["type"] in goals and s["hooked"] == s["started"] == goals[s["type"]] for s in starts
+        ),
+    }
 
 
 def native_calls(
@@ -329,15 +398,18 @@ def _row(
     )
 
 
-def native_subagents(
-    events: list[dict[str, Any]], system_prompt: str, goals: dict[str, str]
-) -> list[AgentTrace]:
-    """One trace per subagent Claude Code started, in our loop's message format. In M8 the hook
-    sent `goals[type]` instead of the orchestrator's prompt."""
+def native_subagents(events: list[dict[str, Any]], system_prompt: str) -> list[AgentTrace]:
+    """One trace per subagent Claude Code started, in our loop's message format. Its first
+    message is the prompt Claude Code started it with (`task_started`, after our hook), or the
+    orchestrator's own prompt when the stream has no such event."""
+    started = {
+        e.get("tool_use_id"): e.get("prompt")
+        for e in events
+        if e.get("type") == "system" and e.get("subtype") == "task_started"
+    }
     out = []
     for n, block in enumerate(_subagent_calls(events), 1):
-        args = block.get("input") or {}
-        goal = goals.get(args.get("subagent_type", ""), args.get("prompt", ""))
+        goal = started.get(block["id"]) or (block.get("input") or {}).get("prompt", "")
         messages = to_messages(system_prompt, goal, events, parent=block["id"])
         out.append(
             AgentTrace(

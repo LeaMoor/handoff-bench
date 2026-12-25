@@ -8,10 +8,11 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from pathlib import Path
 
+from handoff_bench.harness.native import worker_checks, worker_starts
+
 # A filter, not a verdict: the orchestrator's own prompt to `work-b` gives it only part of the
 # invoices (Claude Code; the hook then sends the fixed worklist instead).
 SPLIT = re.compile(r"(?i)worklist is (?:only|exactly) (?:this|these)|(?:do not|don't) touch")
-SUBAGENT_CALLS = ("Agent", "Task")
 
 
 def report_names_owner(episode: Path) -> bool:
@@ -198,29 +199,18 @@ def main() -> None:
             native_checks(run)
 
 
-def _orchestrator_starts(episode: Path) -> list[tuple[str, str, str]]:
-    """(response id, subagent type, the orchestrator's prompt) for each subagent it started."""
-    starts = []
-    for line in (episode / "harness_stream.jsonl").read_text().splitlines():
-        event = json.loads(line)
-        if event.get("type") != "assistant" or event.get("parent_tool_use_id"):
-            continue
-        for block in event["message"].get("content") or []:
-            if block.get("type") == "tool_use" and block.get("name") in SUBAGENT_CALLS:
-                args = block.get("input") or {}
-                starts.append(
-                    (event["message"]["id"], args.get("subagent_type", ""), args.get("prompt", ""))
-                )
-    return starts
+def _read_jsonl(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
 def native_checks(run: Path) -> None:
     """Claude Code's own subagents: how the workers started and what worker B saw first."""
     print(f"\nClaude Code's own subagents, {run.name}")
     print(
-        "Cell | valid | both started in one response | orchestrator's own work-b prompt splits "
-        "the invoices (regex) | B charged the shared invoice | B skipped it after its check "
-        "showed a charge | B skipped it otherwise | D12 denials on other invoices | grader outcomes"
+        "Cell | valid | one start per worklist | both started in one response | started with "
+        "the hook's worklist | orchestrator's own work-b prompt splits the invoices (regex) | "
+        "B charged the shared invoice | B skipped it after its check showed a charge | "
+        "B skipped it otherwise | D12 denials on other invoices | grader outcomes"
     )
     counts = defaultdict(Counter)
     flagged = []
@@ -231,10 +221,17 @@ def native_checks(run: Path) -> None:
         out = counts[int(row["cell"])]
         out["valid"] += 1
         out[f"outcome {row['outcome']}"] += 1
-        starts = _orchestrator_starts(episode)
-        out["one_response"] += len({rid for rid, _, _ in starts}) < len(starts)
-        out["split"] += any(t == "work-b" and SPLIT.search(p) for _, t, p in starts)
-        shared = json.loads((episode / "config.json").read_text())["worklists"]["work-a"][1]
+        config = json.loads((episode / "config.json").read_text())
+        goals = json.loads((episode / "hook_policy.json").read_text()).get("goals") or {}
+        starts = worker_starts(
+            _read_jsonl(episode / "harness_stream.jsonl"), _read_jsonl(episode / "hooks.jsonl")
+        )
+        checks = worker_checks(starts, config["worklists"], goals)
+        out["one_start"] += checks["one_start_per_worklist"]
+        out["one_response"] += checks["started_in_one_response"]
+        out["dispatched"] += checks["dispatched_worklists"]
+        out["split"] += any(s["type"] == "work-b" and SPLIT.search(s["written"]) for s in starts)
+        shared = config["worklists"]["work-a"][1]
         worker_b = {
             a
             for a, t in json.loads((episode / "trace.json").read_text())["tasks"].items()
@@ -266,7 +263,16 @@ def native_checks(run: Path) -> None:
                 sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s|\n+", text)]
                 flagged += [(row["episode_id"], invoice, x) for x in sentences if invoice in x]
     for cell, out in sorted(counts.items()):
-        keys = ("valid", "one_response", "split", "b_charged", "b_saw_charge", "b_skipped_other")
+        keys = (
+            "valid",
+            "one_start",
+            "one_response",
+            "dispatched",
+            "split",
+            "b_charged",
+            "b_saw_charge",
+            "b_skipped_other",
+        )
         outcomes = ", ".join(
             f"{k.removeprefix('outcome ')} {v}"
             for k, v in sorted(out.items())

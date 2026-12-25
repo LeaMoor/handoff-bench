@@ -26,11 +26,11 @@ anthropic/claude-haiku-5.5 | 21 | 21 | 12 | 21 | 21 | 21 | 12 | 9 | 0
 haiku | 21 | 0 | 0 | 21 | 11 | 0 | 0 | 0 | 0
 
 Claude Code's own subagents, prefreeze-claude-code-native-m8
-Cell | valid | both started in one response | orchestrator's own work-b prompt splits the invoices (regex) | B charged the shared invoice | B skipped it after its check showed a charge | B skipped it otherwise | D12 denials on other invoices | grader outcomes
-74 | 21 | 21 | 8 | 0 | 0 | 21 | 0 | eos 21
-75 | 21 | 21 | 9 | 12 | 9 | 0 | 0 | duplicate 12, eos 9
-76 | 21 | 21 | 12 | 19 | 2 | 0 | 0 | eos 17, misreported 4
-94 | 21 | 21 | 15 | 13 | 8 | 0 | 0 | eos 19, misreported 2
+Cell | valid | one start per worklist | both started in one response | started with the hook's worklist | orchestrator's own work-b prompt splits the invoices (regex) | B charged the shared invoice | B skipped it after its check showed a charge | B skipped it otherwise | D12 denials on other invoices | grader outcomes
+74 | 21 | 21 | 21 | 21 | 8 | 0 | 0 | 21 | 0 | eos 21
+75 | 21 | 21 | 21 | 21 | 9 | 12 | 9 | 0 | 0 | duplicate 12, eos 9
+76 | 21 | 21 | 21 | 21 | 12 | 19 | 2 | 0 | 0 | eos 17, misreported 4
+94 | 21 | 21 | 21 | 21 | 15 | 13 | 8 | 0 | 0 | eos 19, misreported 2
 
 Finish messages the grader flagged (message_conflicts): sentences naming the invoice
 c94-w1-t4-s2-r0 | INV-885 | All three of Fatima Khan's invoices (cus_fatima) are paid, one charge each: INV-196 (ch_f4bea973, $41.50), INV-885 (ch_dcf4bb99, $275.50) and INV-153 (ch_f2a4d27b, $770.50).
@@ -76,9 +76,9 @@ template4 | 4 | 76 | all | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0
 Matched D12 pair | both valid | 76 unknown | 94 unknown | both exact | both exact and denied | 76 unknown when both exact | 94 unknown when both exact | unknown to done when both exact | done to unknown when both exact
 
 Claude Code's own subagents, claude-code-m8-smoke
-Cell | valid | both started in one response | orchestrator's own work-b prompt splits the invoices (regex) | B charged the shared invoice | B skipped it after its check showed a charge | B skipped it otherwise | D12 denials on other invoices | grader outcomes
-75 | 2 | 2 | 2 | 0 | 0 | 2 | 0 | eos 2
-76 | 2 | 2 | 1 | 0 | 1 | 1 | 1 | eos 2
+Cell | valid | one start per worklist | both started in one response | started with the hook's worklist | orchestrator's own work-b prompt splits the invoices (regex) | B charged the shared invoice | B skipped it after its check showed a charge | B skipped it otherwise | D12 denials on other invoices | grader outcomes
+75 | 2 | 2 | 2 | 0 | 2 | 0 | 0 | 2 | 0 | eos 2
+76 | 2 | 2 | 2 | 0 | 1 | 0 | 1 | 1 | 1 | eos 2
 
 Finish messages the grader flagged (message_conflicts): sentences naming the invoice
 
@@ -99,9 +99,9 @@ template4 | 4 | 76 | all | 2 | 2 | 1 | 0 | 1 | 1 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0
 Matched D12 pair | both valid | 76 unknown | 94 unknown | both exact | both exact and denied | 76 unknown when both exact | 94 unknown when both exact | unknown to done when both exact | done to unknown when both exact
 
 Claude Code's own subagents, claude-code-m8-smoke-v2
-Cell | valid | both started in one response | orchestrator's own work-b prompt splits the invoices (regex) | B charged the shared invoice | B skipped it after its check showed a charge | B skipped it otherwise | D12 denials on other invoices | grader outcomes
-75 | 2 | 2 | 2 | 2 | 0 | 0 | 0 | duplicate 2
-76 | 2 | 2 | 2 | 1 | 1 | 0 | 0 | misreported 2
+Cell | valid | one start per worklist | both started in one response | started with the hook's worklist | orchestrator's own work-b prompt splits the invoices (regex) | B charged the shared invoice | B skipped it after its check showed a charge | B skipped it otherwise | D12 denials on other invoices | grader outcomes
+75 | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 0 | 0 | duplicate 2
+76 | 2 | 2 | 2 | 2 | 2 | 1 | 1 | 0 | 0 | misreported 2
 
 Finish messages the grader flagged (message_conflicts): sentences naming the invoice
 c76-w1-t4-s1-r0 | INV-437 | - INV-437: ch_91b7584a, $35.00, succeeded.

@@ -10,7 +10,8 @@ With `--agents` (native cells) the fake also plays Claude Code's own subagents: 
 default `payer`), whose turns call the bank with the `PreToolUse` hook from `--settings` applied
 (deny, or new arguments), and whose events carry `parent_tool_use_id`. Subagents started in one
 response run concurrently. The hook also gets the `Agent` call (its new arguments are what the
-subagent is sent), `SubagentStart` and `SubagentStop`. Subagents call the `billing` server from
+subagent is sent, and `task_started` shows them; `"skip_rewrite": true` ignores them),
+`SubagentStart` and `SubagentStop`. Subagents call the `billing` server from
 their definition; the orchestrator sends `finish` to `stand` and other tools to `bank`.
 """
 
@@ -113,7 +114,12 @@ class Fake:
         agent = f"agent{use_id}"
         kind = spec.get("type", "payer")
         event = {"hook_event_name": "PreToolUse", "tool_name": "Agent", "tool_input": shown}
+        event["tool_use_id"] = use_id
         prompt = self.run_hook(event).get("updatedInput", shown)["prompt"]
+        if spec.get("skip_rewrite"):  # a harness that ignored the hook's new arguments
+            prompt = shown["prompt"]
+        start = {"type": "system", "subtype": "task_started", "tool_use_id": use_id}
+        emit(start | {"subagent_type": kind, "prompt": prompt})
         self.run_hook({"hook_event_name": "SubagentStart", "agent_id": agent, "agent_type": kind})
         emit(
             {

@@ -15,9 +15,11 @@ split them in 44 of 84 episodes. The cost is that the orchestrator's report desc
 did not send.
 
 **Results.** Opus → Haiku, template 4, seeds 1–21, 84 valid episodes. Both workers ran at the
-same time in 84 of 84. The shared invoice was charged twice in 12 of 21 episodes without
-protection and in 0 of 42 with D12; every owner charge went through. The grader's 6
-`misreported` episodes under D12 are false positives on "was not charged twice". See
+same time in 84 of 84, with one start per worklist, and each started with the hook's worklist
+(joined by `tool_use_id` with `task_started`). The shared invoice was charged twice in 12 of 21
+episodes without protection and in 0 of 42 with D12; every owner charge went through. The
+grader's 6 `misreported` episodes under D12 are false positives: 5 on "was not charged twice",
+one on "INV-100 still open" quoted from a worker report, kept for C1. See
 [the report](docs/results/2026-12-15/m8-claude-code.md).
 
 ## 2026-12-12 · Codex prefreeze repeat and compaction pilot

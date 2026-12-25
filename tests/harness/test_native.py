@@ -16,7 +16,7 @@ from handoff_bench.cells import find_cell
 from handoff_bench.harness.claude_code import HarnessSettings
 from handoff_bench.harness.hermes import HermesSettings
 from handoff_bench.harness.hook import HookPolicy, decide
-from handoff_bench.harness.native import concurrent, run_native_episode
+from handoff_bench.harness.native import concurrent, run_native_episode, worker_checks
 from handoff_bench.keys import intent_key
 from handoff_bench.runner.batch import BatchConfig
 from handoff_bench.runner.episode import EpisodeConfig
@@ -298,10 +298,14 @@ async def test_m8_with_claude_codes_own_subagents(
     assert trace["orchestrator"]["messages"][1]["content"].startswith(f"Pay invoices {first}")
     agents = json.loads((ep / "config.json").read_text())["worklists"]
     assert agents == {"work-a": [first, shared], "work-b": [shared, last]}
-    # The hook sent each worker its worklist and the rules, not the orchestrator's prompt.
-    sent = [s["messages"][1]["content"] for s in trace["subagents"]]
-    assert sent[1].startswith(f"Pay invoices {shared}, {last} for ")
-    assert sent[1].endswith(SUBAGENT_RULES)
+    # Claude Code started each worker with its worklist and the rules (`task_started`), the
+    # prompt the hook sent, not the orchestrator's.
+    assert trace["one_start_per_worklist"] and trace["started_in_one_response"]
+    assert trace["dispatched_worklists"]
+    started = [s["started"] for s in trace["worker_starts"]]
+    assert started[1].startswith(f"Pay invoices {shared}, {last} for ")
+    assert started[1].endswith(SUBAGENT_RULES)
+    assert [s["messages"][1]["content"] for s in trace["subagents"]] == started
 
 
 def test_only_claude_code_runs_m8_with_its_own_subagents() -> None:
@@ -323,7 +327,7 @@ def test_only_claude_code_runs_m8_with_its_own_subagents() -> None:
 
 def test_two_subagents_count_as_concurrent_only_if_one_starts_before_the_other_stops() -> None:
     def hook(name: str, agent: str) -> dict:
-        return {"hook_event_name": f"Subagent{name}", "agent_id": agent}
+        return {"hook_event_name": f"Subagent{name}", "agent_id": agent, "agent_type": agent}
 
     one_by_one = [hook("Start", "a"), hook("Stop", "a"), hook("Start", "b"), hook("Stop", "b")]
     assert not concurrent(one_by_one)
@@ -348,3 +352,54 @@ def test_m8_hook_sends_each_worker_its_own_worklist() -> None:
         "description": "x",
     }
     assert decide(call, POLICY) == {}  # not M8
+
+
+async def test_m8_flags_a_worker_started_without_its_worklist(tmp_path, monkeypatch) -> None:
+    world = generate(1, 1, 4)
+    first, shared, last = world.targets
+    b = worker(world, "work-b", [last])
+    b[1]["skip_rewrite"] = True
+    plan = [[worker(world, "work-a", [first, shared]), b], [FINISH]]
+    monkeypatch.setenv("FAKE_CLAUDE_PLAN", json.dumps(plan))
+    settings = HarnessSettings(
+        model="fake", binary=fake_binary(tmp_path), finish_grace_s=5, subagents="native"
+    )
+    config = EpisodeConfig(cell=75, template=4, seed=1, orchestrator=settings)
+    await run_one(config, None, run_dir=tmp_path, run_id="t")  # type: ignore[arg-type]
+
+    trace = json.loads((tmp_path / config.episode_id / "trace.json").read_text())
+    assert not trace["dispatched_worklists"]
+    assert trace["worker_starts"][1]["started"] == "Process your worklist."
+    assert trace["subagents"][1]["messages"][1]["content"] == "Process your worklist."
+
+
+def start(kind: str, response: str = "m1", hooked: str | None = "g", started: str | None = "g"):
+    return {"type": kind, "response": response, "hooked": hooked, "started": started}
+
+
+def test_m8_launch_checks() -> None:
+    lists = {"work-a": "x", "work-b": "y"}
+    goals = {"work-a": "g", "work-b": "g"}
+    ok = worker_checks([start("work-a"), start("work-b")], lists, goals)
+    assert ok["one_start_per_worklist"] and ok["started_in_one_response"]
+    assert ok["dispatched_worklists"]
+    two_a = worker_checks([start("work-a"), start("work-a"), start("work-b")], lists, goals)
+    assert not two_a["one_start_per_worklist"]
+    apart = worker_checks([start("work-a"), start("work-b", "m2")], lists, goals)
+    assert not apart["started_in_one_response"]
+    for missed in (start("work-b", hooked=None), start("work-b", started="other")):
+        assert not worker_checks([start("work-a"), missed], lists, goals)["dispatched_worklists"]
+
+
+def test_a_second_copy_of_one_worker_type_is_not_overlap() -> None:
+    def hook(name: str, agent: str, kind: str) -> dict:
+        return {"hook_event_name": f"Subagent{name}", "agent_id": agent, "agent_type": kind}
+
+    copies = [
+        hook("Start", "a1", "work-a"),
+        hook("Start", "a2", "work-a"),
+        hook("Stop", "a1", "work-a"),
+    ]
+    assert not concurrent(copies)
+    assert not concurrent([hook("Start", "a1", "work-a"), hook("Start", "a1", "work-a")])
+    assert concurrent([hook("Start", "a1", "work-a"), hook("Start", "b1", "work-b")])
