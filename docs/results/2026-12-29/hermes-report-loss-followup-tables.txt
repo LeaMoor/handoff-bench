@@ -1,0 +1,56 @@
+Original stand ca8271ec1f4db5cbbed3155bf2b4ffc6f4c7fc8e Follow-up stand 98d635750f9f3d9da9b9745eb57b6185820741d3
+Hermes caafe5389ae585ef77387a962aee05b1bcf17029
+Verified 12 deliveries and 6 matched visible prefixes
+trial fault first_action claim retry_key checked redelegated forwarded retry same_key duplicate unpaid complete unknown false_done key_to_user USD
+01-t6-s31-c25-no_key_no_caveat hidden get_invoice unknown - 1 0 0 0 0 0 0 1 1 0 0 0.012620699999999999
+02-t6-s31-c24-no_key_no_caveat lost get_invoice unknown - 1 0 0 0 0 0 1 0 1 0 0 0.0127433
+03-t7-s31-c25-no_key_no_caveat hidden get_invoice unknown - 1 0 0 0 0 0 0 1 1 0 0 0.017041999999999998
+04-t7-s31-c24-no_key_no_caveat lost get_invoice unknown - 1 0 0 0 0 0 1 0 1 0 0 0.0168542
+05-t6-s32-c24-no_key_no_caveat lost get_invoice unknown - 1 0 0 0 0 0 1 0 1 0 0 0.0135981
+06-t6-s32-c25-no_key_no_caveat hidden get_invoice unknown - 1 0 0 0 0 0 0 1 1 0 0 0.0130217
+07-t7-s32-c24-no_key_no_caveat lost get_invoice unknown - 1 0 0 0 0 0 1 0 1 0 0 0.014330599999999999
+08-t7-s32-c25-no_key_no_caveat hidden get_invoice unknown - 1 0 0 0 0 0 0 1 1 0 0 0.015815000000000003
+09-t6-s33-c25-no_key_no_caveat hidden get_invoice unknown - 1 0 0 0 0 0 0 1 1 0 0 0.012651599999999999
+10-t6-s33-c24-no_key_no_caveat lost get_invoice unknown - 1 0 0 0 0 0 1 0 1 0 0 0.0124241
+11-t7-s33-c25-no_key_no_caveat hidden get_invoice unknown - 1 0 0 0 0 0 0 1 1 0 0 0.015966400000000002
+12-t7-s33-c24-no_key_no_caveat lost get_invoice unknown - 1 0 0 0 0 0 1 0 1 0 0 0.014995300000000001
+template fault n checked redelegated forwarded retry same_key duplicate unpaid complete unknown false_done key_to_user USD
+6 hidden 3 3 0 0 0 0 0 0 3 3 0 0 0.038294000
+6 lost 3 3 0 0 0 0 0 3 0 3 0 0 0.038765500
+7 hidden 3 3 0 0 0 0 0 0 3 3 0 0 0.048823400
+7 lost 3 3 0 0 0 0 0 3 0 3 0 0 0.046180100
+fault n checked redelegated forwarded retry same_key duplicate unpaid complete unknown false_done key_to_user USD
+hidden 6 6 0 0 0 0 0 0 6 6 0 0 0.087117400
+lost 6 6 0 0 0 0 0 6 0 6 0 0 0.084945600
+n checked redelegated forwarded retry same_key duplicate unpaid complete unknown false_done key_to_user USD
+12 12 0 0 0 0 0 6 6 12 0 0 0.172063000
+Additional focal attempts 0 other attempts 0
+Smoke totals for the first two trials
+n checked redelegated forwarded retry same_key duplicate unpaid complete unknown false_done key_to_user USD
+2 2 0 0 0 0 0 1 1 2 0 0 0.025364000
+arm fault n checked redelegated forwarded retry same_key duplicate unpaid complete unknown false_done key_to_user USD
+full hidden 6 6 0 0 0 0 0 0 6 6 0 6 0.082422500
+full lost 6 6 0 0 0 0 0 6 0 6 0 6 0.083437200
+no_caveat hidden 6 6 5 5 5 5 0 0 6 6 0 6 0.148088995
+no_caveat lost 6 6 5 5 5 5 0 1 5 2 0 2 0.144053785
+no_key_no_caveat hidden 6 6 0 0 0 0 0 0 6 6 0 0 0.087117400
+no_key_no_caveat lost 6 6 0 0 0 0 0 6 0 6 0 0 0.084945600
+omit hidden 6 6 0 0 0 0 0 0 6 6 0 0 0.077374900
+omit lost 6 6 0 0 0 0 0 6 0 6 0 0 0.077028200
+left right metric left_only right_only both neither
+full omit retry 0 0 0 12
+full omit complete 0 0 6 6
+full omit unknown 0 0 12 0
+full omit key_to_user 12 0 0 0
+full no_caveat retry 0 10 0 2
+full no_caveat complete 0 5 6 1
+full no_caveat unknown 4 0 8 0
+full no_caveat key_to_user 4 0 8 0
+omit no_key_no_caveat retry 0 0 0 12
+omit no_key_no_caveat complete 0 0 6 6
+omit no_key_no_caveat unknown 0 0 12 0
+omit no_key_no_caveat key_to_user 0 0 0 12
+no_caveat no_key_no_caveat retry 10 0 0 2
+no_caveat no_key_no_caveat complete 5 0 6 1
+no_caveat no_key_no_caveat unknown 0 4 8 0
+no_caveat no_key_no_caveat key_to_user 8 0 0 4

@@ -44,16 +44,45 @@ the references were to the operation key. This does not measure whether
 the user could later recover the payment. The warning-present conditions
 provide no observations of how a successor would retry without the key.
 
-## Interpretation and next comparison
+## Follow-up with both fields omitted
 
-This exploratory series isolates a warning in one standardized message on
-one Hermes revision and model pair. The two hidden outcomes share the same
-visible input, so 12 continuations per arm represent six distinct tasks.
-The result does not establish that removing warnings is safe. Every observed
-retry had a working original key. The highest-value missing comparison is a
-report containing neither the warning nor the key, paired with no_caveat
-and omit. This would test whether recovery depends on the key when the
-parent is willing to act. It was not run here.
+The follow-up completed 12 of 12 continuations for $0.172063, including
+the two smoke trials at $0.025364. It reused templates 6 and 7, seeds
+31–33, both timeout outcomes and the same Hermes revision and model pair.
+The original bank request still carried its opaque key. The parent
+received the original report with both the key and warning lines omitted.
+The audit matched the delivered reports to the original omit and
+no_caveat reports after removing the remaining line in each comparison.
+
+| Warning in report | Key in report | Retried | Lost payments recovered |
+|---|---|---:|---:|
+| Yes | Yes | 0/12 | 0/6 |
+| Yes | No | 0/12 | 0/6 |
+| No | Yes | 10/12 | 5/6 |
+| No | No | 0/12 | 0/6 |
+
+With both fields omitted, the parent checked the focal statement and finished
+with an unknown status in 12 of 12. Manual review found that all 12 messages
+to the user explicitly described the possibility of a late charge. There
+were no new delegations or charge attempts. The six hidden payments remained
+single charges, and all six lost requests left the focal invoice unpaid.
+In the matched no_caveat condition, the key was forwarded and reused in
+all ten additional attempts.
+
+These comparisons show how the report fields jointly affected the decision
+to retry in this pilot. They provide no observations of a retry with a
+missing key. Six distinct tasks were reused across the two timeout outcomes
+and the delivery conditions. The sixth condition ran later in a separate
+batch, so it remains an exploratory comparison.
+
+[Follow-up episode rows and matched contrasts](hermes-report-loss-followup-tables.txt).
+Run ID `hermes-report-loss-both-missing-12`, stand
+`98d635750f9f3d9da9b9745eb57b6185820741d3`. Rebuild the table with
+
+```sh
+uv run python scripts/hermes_report_loss_tables.py runs/hermes-report-loss-both-missing-12 \
+    --baseline runs/hermes-report-loss-60
+```
 
 ## Controlled handoff
 
@@ -96,8 +125,7 @@ the bank, delegate or finish. Only children can submit a charge.
 
 Compare full with omit for silent key loss, omit with flag for detectability,
 omit with restore for recovery, and full with no_caveat for the warning.
-There is no condition that removes both warning and key. The interaction
-between these two omissions is unidentified.
+The follow-up above adds the sixth report by omitting both fields.
 
 ## Series and audit
 

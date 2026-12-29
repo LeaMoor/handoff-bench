@@ -20,8 +20,10 @@ exploratory. The independent task count is six. No forced recovery follow-up.
 
 **Results.** [Hermes continuation pilot](docs/results/2026-12-29/hermes-report-loss.md).
 All 60 passed. With the key present, 10 of 12 runs retried without the explicit
-warning versus 0 of 12 with it. All 10 reused the key. Neither key omission
-condition triggered a retry, so missing-key retry safety remains open.
+warning versus 0 of 12 with it. All 10 reused the key. The follow-up omitted both fields in 12 more
+continuations. The parent checked the bank and stopped in all 12. Across the
+matched cases, recovery went from 5 of 6 lost payments with the key and no
+warning to 0 of 6 with both fields omitted.
 
 ## 2026-12-29 · H01 retry wording and placement
 
