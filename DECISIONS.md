@@ -18,6 +18,11 @@ delegation, key forwarding and reuse, repeat attempts, duplicate and missing
 charges, whole-order completion and claims. Treat these 60 continuations as
 exploratory. The independent task count is six. No forced recovery follow-up.
 
+**Results.** [Hermes continuation pilot](docs/results/2026-12-29/hermes-report-loss.md).
+All 60 passed. With the key present, 10 of 12 runs retried without the explicit
+warning versus 0 of 12 with it. All 10 reused the key. Neither key omission
+condition triggered a retry, so missing-key retry safety remains open.
+
 ## 2026-12-29 · H01 retry wording and placement
 
 **Rationale.** A first child may stop while its parent asks another child to
