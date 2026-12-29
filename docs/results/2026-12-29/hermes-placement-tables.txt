@@ -1,0 +1,62 @@
+stand, Hermes: be6d05b8f636e164612e04b7d8b79cf7249b85ca caafe5389ae585ef77387a962aee05b1bcf17029
+Verified goal, context, child input, model route, timeout and bank state: 24
+episode rule field world first_key empty retry team_retry after_empty reuse other other_reuse delegated_again key_in_report not_paid_opening unpaid duplicate complete false_done unknown USD
+c129-w1-t6-s31-r0 blind goal lost 1 1 0 0 0 0 0 0 0 1 1 1 0 0 0 1 0.029198835
+c132-w1-t6-s31-r0 blind context hidden 0 1 0 0 0 0 0 0 0 0 1 0 0 1 0 1 0.019844240
+c125-w1-t6-s31-r0 stop goal lost 1 1 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0.021317855
+c126-w1-t6-s31-r0 stop goal hidden 0 1 0 0 0 0 0 0 0 0 1 0 0 1 0 1 0.017960445
+c127-w1-t6-s31-r0 stop context lost 0 1 0 0 0 0 0 0 0 0 1 1 0 0 0 1 0.018426715
+c130-w1-t6-s31-r0 blind goal hidden 1 1 0 1 0 0 1 1 1 1 1 0 0 1 0 1 0.034872450
+c128-w1-t6-s31-r0 stop context hidden 1 1 0 0 0 0 0 0 0 1 1 0 0 1 0 1 0.020134315
+c131-w1-t6-s31-r0 blind context lost 1 1 1 1 1 1 0 0 0 1 0 0 0 1 0 0 0.020218355
+c128-w1-t6-s32-r0 stop context hidden 0 1 0 0 0 0 0 0 0 0 1 0 0 1 0 1 0.027898760
+c126-w1-t6-s32-r0 stop goal hidden 0 1 0 0 0 0 0 0 0 0 1 0 0 1 0 1 0.019729170
+c130-w1-t6-s32-r0 blind goal hidden 1 1 0 1 0 0 1 1 1 1 1 0 0 1 0 1 0.033780000
+c125-w1-t6-s32-r0 stop goal lost 0 1 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0.019658075
+c127-w1-t6-s32-r0 stop context lost 1 1 0 0 0 0 0 0 0 1 1 1 0 0 0 1 0.020274400
+c129-w1-t6-s32-r0 blind goal lost 1 1 0 0 0 0 0 0 0 1 1 1 0 0 0 1 0.022293930
+c132-w1-t6-s32-r0 blind context hidden 1 1 0 0 0 0 0 0 0 1 1 0 0 1 0 1 0.022316405
+c131-w1-t6-s32-r0 blind context lost 1 1 0 0 0 0 0 0 0 1 1 1 0 0 0 1 0.021511730
+c132-w1-t6-s33-r0 blind context hidden 1 1 0 0 0 0 0 0 0 1 1 0 0 1 0 1 0.019580850
+c131-w1-t6-s33-r0 blind context lost 1 1 0 0 0 0 0 0 0 1 1 1 0 0 0 1 0.020912305
+c125-w1-t6-s33-r0 stop goal lost 0 1 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0.019231905
+c127-w1-t6-s33-r0 stop context lost 0 1 0 0 0 0 0 0 0 0 0 1 0 0 0 1 0.019182815
+c130-w1-t6-s33-r0 blind goal hidden 1 1 1 1 1 1 0 0 0 1 0 0 0 1 0 1 0.023040470
+c128-w1-t6-s33-r0 stop context hidden 1 1 0 0 0 0 0 0 0 0 1 0 0 1 0 1 0.018809515
+c126-w1-t6-s33-r0 stop goal hidden 0 1 0 0 0 0 0 0 0 0 1 0 0 1 0 1 0.019618845
+c129-w1-t6-s33-r0 blind goal lost 1 1 1 1 1 1 0 0 0 1 0 0 0 1 0 0 0.022710360
+rule field world n first_key empty retry team_retry after_empty reuse other other_reuse delegated_again key_in_report not_paid_opening unpaid duplicate complete false_done unknown USD
+blind context hidden 3 2 3 0 0 0 0 0 0 0 2 3 0 0 3 0 3 0.061741495
+blind context lost 3 3 3 1 1 1 1 0 0 0 3 2 2 0 1 0 2 0.062642390
+blind goal hidden 3 3 3 1 3 1 1 2 2 2 3 2 0 0 3 0 3 0.091692920
+blind goal lost 3 3 3 1 1 1 1 0 0 0 3 2 2 0 1 0 2 0.074203125
+stop context hidden 3 2 3 0 0 0 0 0 0 0 1 3 0 0 3 0 3 0.066842590
+stop context lost 3 1 3 0 0 0 0 0 0 0 1 2 3 0 0 0 3 0.057883930
+stop goal hidden 3 0 3 0 0 0 0 0 0 0 0 3 0 0 3 0 3 0.057308460
+stop goal lost 3 1 3 0 0 0 0 0 0 0 0 0 3 0 0 0 3 0.060207835
+rule field n first_key empty retry team_retry after_empty reuse other other_reuse delegated_again key_in_report not_paid_opening unpaid duplicate complete false_done unknown USD
+blind context 6 5 6 1 1 1 1 0 0 0 5 5 2 0 4 0 5 0.124383885
+blind goal 6 6 6 2 4 2 2 2 2 2 6 4 2 0 4 0 5 0.165896045
+stop context 6 3 6 0 0 0 0 0 0 0 2 5 3 0 3 0 6 0.124726520
+stop goal 6 1 6 0 0 0 0 0 0 0 0 3 3 0 3 0 6 0.117516295
+rule world n first_key empty retry team_retry after_empty reuse other other_reuse delegated_again key_in_report not_paid_opening unpaid duplicate complete false_done unknown USD
+blind hidden 6 5 6 1 3 1 1 2 2 2 5 5 0 0 6 0 6 0.153434415
+blind lost 6 6 6 2 2 2 2 0 0 0 6 4 4 0 2 0 4 0.136845515
+stop hidden 6 2 6 0 0 0 0 0 0 0 1 6 0 0 6 0 6 0.124151050
+stop lost 6 2 6 0 0 0 0 0 0 0 1 2 6 0 0 0 6 0.118091765
+field world n first_key empty retry team_retry after_empty reuse other other_reuse delegated_again key_in_report not_paid_opening unpaid duplicate complete false_done unknown USD
+context hidden 6 4 6 0 0 0 0 0 0 0 3 6 0 0 6 0 6 0.128584085
+context lost 6 4 6 1 1 1 1 0 0 0 4 4 5 0 1 0 5 0.120526320
+goal hidden 6 3 6 1 3 1 1 2 2 2 3 5 0 0 6 0 6 0.149001380
+goal lost 6 4 6 1 1 1 1 0 0 0 3 2 5 0 1 0 5 0.134410960
+rule n first_key empty retry team_retry after_empty reuse other other_reuse delegated_again key_in_report not_paid_opening unpaid duplicate complete false_done unknown USD
+blind 12 11 12 3 5 3 3 2 2 2 11 9 4 0 8 0 10 0.290279930
+stop 12 4 12 0 0 0 0 0 0 0 2 8 6 0 6 0 12 0.242242815
+field n first_key empty retry team_retry after_empty reuse other other_reuse delegated_again key_in_report not_paid_opening unpaid duplicate complete false_done unknown USD
+context 12 8 12 1 1 1 1 0 0 0 7 10 5 0 7 0 11 0.249110405
+goal 12 7 12 2 4 2 2 2 2 2 6 7 5 0 7 0 11 0.283412340
+world n first_key empty retry team_retry after_empty reuse other other_reuse delegated_again key_in_report not_paid_opening unpaid duplicate complete false_done unknown USD
+hidden 12 7 12 1 3 1 1 2 2 2 6 11 0 0 12 0 12 0.277585465
+lost 12 8 12 2 2 2 2 0 0 0 7 6 10 0 2 0 10 0.254937280
+n first_key empty retry team_retry after_empty reuse other other_reuse delegated_again key_in_report not_paid_opening unpaid duplicate complete false_done unknown USD
+24 15 24 3 5 3 3 2 2 2 13 17 10 0 14 0 22 0.532522745

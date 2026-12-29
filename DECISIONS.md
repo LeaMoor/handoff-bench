@@ -1,6 +1,9 @@
 ## 2026-12-29 · H01 retry wording and placement
 
-Cells 125–132 cross the lost and committed long-delay timeouts of 24/25 with two
+**Rationale.** A first child may stop while its parent asks another child to
+try again. We need to distinguish their actions and track the original key.
+
+**Decision.** Cells 125–132 cross the lost and committed long-delay timeouts of 24/25 with two
 instructions differing only by "blindly", appended to either goal or context. Both fields
 are present. Hermes puts context first, so this measures placement including order.
 Only the first single-task spawn is modified. Record the child's actual run_conversation
@@ -11,6 +14,11 @@ Use template 6 with pilot seeds 31, 32, 33 and the precomputed within-seed order
 delivery, route and fault checks pass. The primary metric is a first-child retry of the
 same invoice after timeout. Separate checks, key reuse, other-child retries, duplicates
 and unpaid invoices. Each block has a $0.33 soft budget and parallelism one.
+
+**Results.** [Hermes pilot, 24 of 24 valid](docs/results/2026-12-29/README.md).
+Under the qualified instruction, the first child retried in 3 of 12 episodes and
+a different child in another 2 of 12. With a strict stop, neither retried in any
+of 12 episodes. Every retry used the original key.
 
 ## 2026-12-24 · H01 on Hermes: first native child only
 
