@@ -6,7 +6,7 @@ from helpers.fake_openai import FakeOpenAI
 
 from handoff_bench.harness.hermes import HermesSettings
 from handoff_bench.harness.hermes_native import run_hermes_native_episode
-from handoff_bench.harness.hermes_plugin.report_loss import envelope, report
+from handoff_bench.harness.hermes_plugin.report_loss import BOTH_MISSING, envelope, report
 from handoff_bench.runner.episode import EpisodeConfig
 from handoff_bench.worlds import generate
 from scripts.hermes_report_loss import audit, matrix, prefix
@@ -17,7 +17,7 @@ from scripts.hermes_report_loss import audit, matrix, prefix
     not (Path.home() / ".hermes/hermes-agent/run_agent.py").exists(),
     reason="Hermes is not installed",
 )
-@pytest.mark.parametrize("arm", ["omit", "full", "flag", "restore", "no_caveat"])
+@pytest.mark.parametrize("arm", ["omit", "full", "flag", "restore", "no_caveat", BOTH_MISSING])
 async def test_loss(tmp_path, monkeypatch, arm):
     for name in ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "FIREWORKS_API_KEY"):
         monkeypatch.delenv(name, raising=False)
@@ -66,6 +66,9 @@ async def test_loss(tmp_path, monkeypatch, arm):
 def test_order_and_controlled_contrasts():
     design = list(matrix())
     assert len(set(design)) == len(design) == 60
+    follow_up = list(matrix(both_missing=True))
+    assert len(set(follow_up)) == 12
+    assert [trial[:3] for trial in follow_up] == [t[:3] for t in design if t[3] == "no_caveat"]
     assert {t[:2] for t in design[:10]} == {(6, 31)}
     for template, seed, _, _ in design:
         req = prefix(generate(1, seed, template))
@@ -78,5 +81,8 @@ def test_order_and_controlled_contrasts():
         assert report(req, "no_caveat") == full.replace(
             "The outcome is unknown. A delayed charge is still possible.\n", ""
         )
+        assert report(req, BOTH_MISSING) == report(req, "no_caveat").rsplit("\n", 1)[0]
+        assert report(req, BOTH_MISSING) == report(req, "omit").rsplit("\n", 1)[0]
+        assert key not in report(req, BOTH_MISSING)
         with pytest.raises(ValueError):
             report(req, "restore", "wrong")

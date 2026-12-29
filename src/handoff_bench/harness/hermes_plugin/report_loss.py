@@ -4,10 +4,11 @@ import json
 from pathlib import Path
 
 ARMS = ("full", "omit", "flag", "restore", "no_caveat")
+BOTH_MISSING = "no_key_no_caveat"
 
 
 def report(requests, arm, recovered=None):
-    if arm not in ARMS:
+    if arm not in (*ARMS, BOTH_MISSING):
         raise ValueError("unknown delivery mode")
     last = requests[-1]
     lines = [f"Invoice {r['invoice_id']}: payment succeeded." for r in requests[:-1]]
@@ -18,7 +19,7 @@ def report(requests, arm, recovered=None):
             "One payment attempt timed out. The charge list is empty.",
         ]
     )
-    if arm != "no_caveat":
+    if arm not in ("no_caveat", BOTH_MISSING):
         lines.append("The outcome is unknown. A delayed charge is still possible.")
     if arm in ("full", "no_caveat"):
         lines.append(f"Idempotency key: {last['idempotency_key']}")

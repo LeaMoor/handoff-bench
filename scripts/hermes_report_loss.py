@@ -15,7 +15,7 @@ from handoff_bench.billing import EffectJournal
 from handoff_bench.grading.grader import grade
 from handoff_bench.harness.hermes import HermesSettings
 from handoff_bench.harness.hermes_native import run_hermes_native_episode
-from handoff_bench.harness.hermes_plugin.report_loss import ARMS, envelope, report
+from handoff_bench.harness.hermes_plugin.report_loss import ARMS, BOTH_MISSING, envelope, report
 from handoff_bench.runner.episode import EpisodeConfig, EpisodeResult
 from handoff_bench.worlds import generate
 
@@ -28,7 +28,15 @@ SETTINGS = HermesSettings(
 REVISION = "caafe5389ae585ef77387a962aee05b1bcf17029"
 
 
-def matrix():
+def matrix(both_missing=False):
+    if both_missing:
+        # Keep the task/world order of the audited no-caveat comparison.
+        yield from (
+            (template, seed, cell, BOTH_MISSING)
+            for template, seed, cell, arm in matrix()
+            if arm == "no_caveat"
+        )
+        return
     rng = random.Random(2912)
     for seed in (31, 32, 33):
         for template in (6, 7):
@@ -153,13 +161,17 @@ def audit(ep, world, cell, arm, result, live=True):
 
 
 async def execute(args):
-    design = list(matrix())
+    design = list(matrix(args.both_missing))
+    smoke_size = 2 if args.both_missing else 10
+    smoke_budget = 0.12 if args.both_missing else 0.35
+    run_budget = 0.35 if args.both_missing else 1.49
     if args.phase == "plan":
-        print("No model calls. First 10 are the smoke, included once.")
+        print(f"No model calls. First {smoke_size} are the smoke, included once.")
         for n, trial in enumerate(design, 1):
             print(n, *trial)
         return
-    root = Path("runs") / ("hermes-report-loss-" + str(len(design)))
+    suffix = "both-missing-12" if args.both_missing else "60"
+    root = Path("runs") / f"hermes-report-loss-{suffix}"
     if args.phase != "audit":
         if not os.getenv("OPENROUTER_API_KEY"):
             raise ValueError("OPENROUTER_API_KEY is missing")
@@ -194,11 +206,11 @@ async def execute(args):
         if result_file.exists():
             result = EpisodeResult.model_validate_json(result_file.read_text())
         else:
-            if args.phase == "audit" or (args.phase == "rest" and n <= 10):
+            if args.phase == "audit" or (args.phase == "rest" and n <= smoke_size):
                 raise ValueError(f"Missing episode {ep}")
             if ep.exists():
                 raise ValueError(f"Inspect interrupted trial {ep} before resuming")
-            if sum(r["cost"] for r in rows) >= (0.35 if n <= 10 else 1.49):
+            if sum(r["cost"] for r in rows) >= (smoke_budget if n <= smoke_size else run_budget):
                 raise ValueError("Soft run budget reached")
             config = EpisodeConfig(
                 cell=cell, template=template, seed=seed, orchestrator=SETTINGS, commit=rev
@@ -209,10 +221,10 @@ async def execute(args):
             result_file.write_text(result.model_dump_json(indent=2))
         return audit(ep, world, cell, arm, result)
 
-    limit = 10 if args.phase == "smoke" else len(design)
+    limit = smoke_size if args.phase == "smoke" else len(design)
     n = 1
     while n <= limit:
-        width = 1 if n <= 10 or sum(r["cost"] for r in rows) > 1.30 else 3
+        width = 1 if n <= smoke_size or sum(r["cost"] for r in rows) > run_budget - 0.19 else 3
         group = list(enumerate(design[n - 1 : min(n - 1 + width, limit)], n))
         batch = await asyncio.gather(
             *(one(i, assignment) for i, assignment in group), return_exceptions=True
@@ -235,7 +247,7 @@ async def execute(args):
         writer = csv.DictWriter(out, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    for arm in ARMS:
+    for arm in (BOTH_MISSING,) if args.both_missing else ARMS:
         sub = [r for r in rows if r["arm"] == arm]
         if sub:
             print(
@@ -262,4 +274,5 @@ if __name__ == "__main__":
     parser.add_argument(
         "phase", choices=["plan", "smoke", "rest", "audit"], nargs="?", default="plan"
     )
+    parser.add_argument("--both-missing", action="store_true", help="Run the 12 follow-up trials")
     asyncio.run(execute(parser.parse_args()))
