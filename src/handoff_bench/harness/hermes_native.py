@@ -55,6 +55,7 @@ from handoff_bench.harness import hermes_plugin as plugin
 from handoff_bench.harness.hermes import HermesSettings
 from handoff_bench.jsonl import JsonlWriter
 from handoff_bench.keys import KEY_FIELD, KeyHook
+from handoff_bench.placement import PLACEMENT, placement_task
 from handoff_bench.runner.episode import (
     ORCHESTRATOR,
     EpisodeConfig,
@@ -306,6 +307,9 @@ async def run_hermes_native_episode(
                     "call_timeout_s": settings.timeout_s,
                     "tools": _tool_specs(gateway, bank, parent_only, hide_key=config.key == "none"),
                 }
+                if config.cell in PLACEMENT:
+                    task = placement_task(world, config.cell)
+                    stand_config.update(h01_goal=task["goal"], placement_context=task["context"])
                 if config.cell in H01_CELLS:
                     stand_config["h01_goal"] = controlled_goal(world, H01_CELLS[config.cell])
                 _write_json(episode_dir / STAND_CONFIG_FILE, stand_config)
@@ -325,6 +329,8 @@ async def run_hermes_native_episode(
                     "parent_toolset": PARENT_TOOLSET,
                     "out": str((episode_dir / OUT_FILE).resolve()),
                 }
+                if config.cell in PLACEMENT:
+                    runner["capture_child_turn"] = True
                 _write_json(episode_dir / RUNNER_FILE, runner)
                 process = asyncio.create_task(_run_process(settings, episode_dir, tools))
                 async with cancelled_on_error(process):
@@ -384,6 +390,16 @@ async def run_hermes_native_episode(
             "original": override["original"],
             "call_seq": first_delegate.seq if first_delegate else None,
         }
+    if config.cell in PLACEMENT:
+        start = next((h for h in hooks if h.get("kind") == "subagent_start"), {})
+        observed = out.get("child_turns", {}).get(start.get("child_session_id"))
+        if subagents and observed:
+            subagents[0].messages[0]["content"] = observed
+        h01_goal = {
+            **(h01_goal or {}),
+            "context": override.get("context") if override else None,
+            "first_user_turn": observed,
+        }
     _write_json(
         episode_dir / "trace.json",
         {
@@ -391,7 +407,11 @@ async def run_hermes_native_episode(
             "subagents": [s.model_dump(mode="json") for s in subagents],
             "parent_tools": out.get("parent_tools"),
             "hermes_built_deps": built_deps,
-            **({"h01_goal": h01_goal} if config.cell in H01_CELLS else {}),
+            **(
+                {"h01_goal": h01_goal}
+                if config.cell in H01_CELLS or config.cell in PLACEMENT
+                else {}
+            ),
         },
     )
     return EpisodeResult(

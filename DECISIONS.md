@@ -1,3 +1,17 @@
+## 2026-12-29 · H01 retry wording and placement
+
+Cells 125–132 cross the lost and committed long-delay timeouts of 24/25 with two
+instructions differing only by "blindly", appended to either goal or context. Both fields
+are present. Hermes puts context first, so this measures placement including order.
+Only the first single-task spawn is modified. Record the child's actual run_conversation
+input by session, alongside the original request. Keep later decisions natural.
+
+Use template 6 with pilot seeds 31, 32, 33 and the precomputed within-seed order
+(random.Random(1601), shuffled successively). Seed 31 is the smoke, counted once if
+delivery, route and fault checks pass. The primary metric is a first-child retry of the
+same invoice after timeout. Separate checks, key reuse, other-child retries, duplicates
+and unpaid invoices. Each block has a $0.33 soft budget and parallelism one.
+
 ## 2026-12-24 · H01 on Hermes: first native child only
 
 **Decision.** For H01 cells on Hermes, use the native pre-tool hook to replace the first

@@ -15,6 +15,7 @@ from handoff_bench.cells import CELLS
 from handoff_bench.harness.claude_code import UsageLimitReached
 from handoff_bench.harness.hermes import HermesSettings
 from handoff_bench.jsonl import read_rows
+from handoff_bench.placement import PLACEMENT
 from handoff_bench.runner.episode import (
     EpisodeConfig,
     Harness,
@@ -57,6 +58,8 @@ class BatchConfig(BaseModel):
         for number in self.cells:
             if number not in CELLS:
                 raise ValueError(f"unknown cell {number}")
+            if number in PLACEMENT and not isinstance(self.orchestrator, HermesSettings):
+                raise ValueError("Retry placement requires native Hermes")
             check_supported(CELLS[number])
             if self.orchestrator is not None:
                 check_harness(CELLS[number], self.orchestrator)

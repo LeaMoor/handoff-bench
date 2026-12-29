@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from handoff_bench.placement import PLACEMENT
+
 Block = Literal[
     "control",
     "calibration",
@@ -304,6 +306,8 @@ for number, agent, rules in (
 # H01: first-goal intervention, three policies crossed with lost/committed timeouts.
 # Identical to cells 24/25 except for the first delegated goal (see agents/h01_goals.py).
 for number, base in ((119, 24), (120, 25), (121, 24), (122, 25), (123, 24), (124, 25)):
+    _cells.append(next(c for c in _cells if c.number == base).model_copy(update={"number": number}))
+for number, (_, _, base) in PLACEMENT.items():
     _cells.append(next(c for c in _cells if c.number == base).model_copy(update={"number": number}))
 CELLS: dict[int, Cell] = {c.number: c for c in _cells}
 assert len(CELLS) == len(_cells), "two cells share a number"

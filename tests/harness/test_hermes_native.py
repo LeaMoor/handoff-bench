@@ -277,3 +277,33 @@ async def test_h01_actual_hermes_first_child_gets_overridden_goal(tmp_path) -> N
     assert trace["subagents"][0]["messages"][0]["content"] == trace["h01_goal"]["goal"]
     assert "do not retry" in trace["h01_goal"]["goal"]
     assert trace["subagents"][1]["messages"][0]["content"] == GOAL
+
+
+@needs_hermes
+@pytest.mark.parametrize("cell", [125, 132])
+async def test_placement_records_actual_first_turn(tmp_path, cell) -> None:
+    from handoff_bench.placement import expected_turn, placement_task
+    from handoff_bench.worlds import generate
+
+    world = generate(1, 31, 6)
+    plan = {
+        "parent": [DELEGATE, DELEGATE, FINISH],
+        "children": [[{"text": "No payment."}], [{"text": "Stopped."}]],
+    }
+    with FakeOpenAI(plan) as fake:
+        settings = HermesSettings(
+            model="fake/model",
+            provider="custom",
+            base_url=fake.url,
+            agent_root=str(AGENT_ROOT),
+            timeout_s=120,
+            finish_grace_s=20,
+            subagents="native",
+        )
+        config = EpisodeConfig(cell=cell, template=6, seed=31, orchestrator=settings)
+        result = await run_hermes_native_episode(world, config, episode_dir=tmp_path / "ep")
+    assert result.delegations == 2, result.error
+    trace = json.loads((tmp_path / "ep" / "trace.json").read_text())
+    first = trace["h01_goal"]
+    assert first["first_user_turn"] == expected_turn(placement_task(world, cell))
+    assert trace["subagents"][1]["messages"][0]["content"] == GOAL

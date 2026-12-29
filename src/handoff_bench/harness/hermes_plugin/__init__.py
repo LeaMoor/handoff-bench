@@ -139,8 +139,12 @@ def on_pre_tool_call(
                 # Hermes has extra fields that could smuggle retry instructions to its child.
                 modified.pop("context", None)
                 modified.pop("output_schema", None)
+                extra = {}
+                if "placement_context" in _CONFIG:
+                    extra["context"] = _CONFIG["placement_context"]
+                    modified.update(extra)
                 decision = {"action": "modify", "args": {"tasks": [modified]}}
-                _log("h01_override", goal=goal, original=original)
+                _log("h01_override", goal=goal, original=original, **extra)
             elif first:
                 _log("h01_not_applied", reason="first spawn is not one task", args=args)
     _log(

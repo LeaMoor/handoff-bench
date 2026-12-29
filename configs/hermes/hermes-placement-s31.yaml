@@ -1,0 +1,26 @@
+run_id: hermes-placement-s31
+orchestrator:
+  harness: hermes
+  model: anthropic/claude-sonnet-5.6
+  provider: openrouter
+  subagents: native
+  subagent_model: anthropic/claude-haiku-5.5
+  subagent_provider: openrouter
+model:
+  model: anthropic/claude-haiku-5.5
+  provider: anthropic
+cells:
+- 129
+- 132
+- 125
+- 126
+- 127
+- 130
+- 128
+- 131
+templates:
+- 6
+seeds:
+- 31
+parallel: 1
+budget_usd: 0.33

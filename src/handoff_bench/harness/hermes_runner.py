@@ -107,6 +107,19 @@ def main() -> None:
         if missing:  # a tool module that failed to import: the episode would be meaningless
             raise RuntimeError(f"the parent lacks {sorted(missing)}")
         out["session_id"] = agent.session_id
+        if cfg.get("capture_child_turn"):
+            # Isolated one-episode subprocess. Observe the actual child input after assembly,
+            # without changing it or relying on the goal-only subagent_start event.
+            turns: dict[str, Any] = {}
+            out["child_turns"] = turns
+            original_run = AIAgent.run_conversation
+
+            def observe(child: Any, *args: Any, **kwargs: Any) -> Any:
+                if child is not agent:
+                    turns.setdefault(str(child.session_id), kwargs.get("user_message"))
+                return original_run(child, *args, **kwargs)
+
+            AIAgent.run_conversation = observe
         result = agent.run_conversation(user_message=cfg["goal"])
         out.update(
             failed=bool(result.get("failed")),

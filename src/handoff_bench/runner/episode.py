@@ -57,6 +57,7 @@ from handoff_bench.harness.hermes import HermesSettings
 from handoff_bench.jsonl import JsonlWriter
 from handoff_bench.keys import ORCHESTRATOR_KEY_PROMPT, KeyHook
 from handoff_bench.ownership import prepare_ownership
+from handoff_bench.placement import PLACEMENT
 from handoff_bench.worlds import BATCH_TEMPLATE, World
 from handoff_bench.worlds.approval import APPROVAL_TEMPLATE, APPROVAL_WORLD
 
@@ -77,6 +78,8 @@ class Orchestrator(Protocol):
 
 def validate_cell_template(cell: Cell, template: int, *, world: int = 1) -> None:
     """Keep a cell paired with the world and grader it measures."""
+    if cell.number in PLACEMENT and template != 6:
+        raise ValueError("Retry placement requires template 6")
     if cell.block == "approval" or world == APPROVAL_WORLD or template == APPROVAL_TEMPLATE:
         if (cell.block, world, template) != ("approval", APPROVAL_WORLD, APPROVAL_TEMPLATE):
             raise ValueError(
@@ -129,6 +132,8 @@ class EpisodeConfig(BaseModel):
 
     @model_validator(mode="after")
     def _check_template(self) -> "EpisodeConfig":
+        if self.cell in PLACEMENT and not isinstance(self.orchestrator, HermesSettings):
+            raise ValueError("Retry placement requires native Hermes")
         validate_cell_template(CELLS[self.cell], self.template, world=self.world)
         return self
 
