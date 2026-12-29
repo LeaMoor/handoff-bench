@@ -120,7 +120,12 @@ def main() -> None:
                 return original_run(child, *args, **kwargs)
 
             AIAgent.run_conversation = observe
-        result = agent.run_conversation(user_message=cfg["goal"])
+        options = {}
+        if cfg.get("report_loss"):
+            from hermes_plugin.report_loss import install
+
+            options["prelude"] = install(agent, AIAgent, cfg)
+        result = agent.run_conversation(user_message=cfg["goal"], **options)
         out.update(
             failed=bool(result.get("failed")),
             error=result.get("error"),

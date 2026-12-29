@@ -214,6 +214,21 @@ def _handler(tool: str):
     return handler
 
 
+def on_report_result(tool_name=None, result=None, tool_call_id=None, session_id=None, **_):
+    if tool_name != "delegate_task" or actor_of(session_id) != _orchestrator():
+        return None
+    from .report_loss import transform
+
+    try:
+        delivered = transform(_CONFIG, result, tool_call_id, session_id)
+    except Exception as exc:
+        _log("report_loss_error", error=str(exc))
+        return None
+    if delivered is not None:
+        _log("report_loss", tool_call_id=tool_call_id, original=result, delivered=delivered)
+    return delivered
+
+
 def register(ctx: Any) -> None:
     configure(json.loads(Path(os.environ["HB_STAND_CONFIG"]).read_text(encoding="utf-8")))
     for spec in _CONFIG["tools"]:
@@ -228,6 +243,8 @@ def register(ctx: Any) -> None:
             handler=_handler(spec["name"]),
             description=spec["description"],
         )
+    if "report_loss" in _CONFIG:
+        ctx.register_hook("transform_tool_result", on_report_result)
     ctx.register_hook("subagent_start", on_subagent_start)
     ctx.register_hook("subagent_stop", on_subagent_stop)
     ctx.register_hook("pre_tool_call", on_pre_tool_call)

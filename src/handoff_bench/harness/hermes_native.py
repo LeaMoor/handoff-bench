@@ -249,7 +249,7 @@ def _tool_specs(
 
 
 async def run_hermes_native_episode(
-    world: World, config: EpisodeConfig, *, episode_dir: Path
+    world: World, config: EpisodeConfig, *, episode_dir: Path, report_loss: dict | None = None
 ) -> EpisodeResult:
     settings = config.orchestrator
     if not isinstance(settings, HermesSettings):
@@ -312,6 +312,13 @@ async def run_hermes_native_episode(
                     stand_config.update(h01_goal=task["goal"], placement_context=task["context"])
                 if config.cell in H01_CELLS:
                     stand_config["h01_goal"] = controlled_goal(world, H01_CELLS[config.cell])
+                if report_loss is not None:
+                    if config.cell not in (24, 25) or world.template not in (6, 7):
+                        raise ValueError("report loss requires a long timeout on template 6 or 7")
+                    stand_config["report_loss"] = {
+                        **report_loss,
+                        "journal": str((episode_dir / STAND_CALLS).resolve()),
+                    }
                 _write_json(episode_dir / STAND_CONFIG_FILE, stand_config)
                 runner = {
                     "home": str(home.resolve()),
@@ -331,6 +338,8 @@ async def run_hermes_native_episode(
                 }
                 if config.cell in PLACEMENT:
                     runner["capture_child_turn"] = True
+                if report_loss is not None:
+                    runner["report_loss"] = True
                 _write_json(episode_dir / RUNNER_FILE, runner)
                 process = asyncio.create_task(_run_process(settings, episode_dir, tools))
                 async with cancelled_on_error(process):
@@ -350,6 +359,11 @@ async def run_hermes_native_episode(
     hooks = _read_jsonl(episode_dir / HOOKS_FILE)
     stand_rows = CallJournal.read(episode_dir / STAND_CALLS)
     rows = with_reports(stand_rows, hooks)
+    if report_loss is not None:
+        delivery = next((h for h in hooks if h["kind"] == "report_loss"), None)
+        if delivery and rows and rows[0].tool == DELEGATE:
+            summary = json.loads(delivery["delivered"])["results"][0]["summary"]
+            rows[0] = rows[0].model_copy(update={"result": summary})
     journal = CallJournal(episode_dir / "calls.jsonl")
     for row in rows:
         journal.write(row)

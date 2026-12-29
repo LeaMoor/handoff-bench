@@ -1,3 +1,23 @@
+## 2026-12-29 · Controlled report loss on Hermes
+
+**Rationale.** A retry can move to a new child. Isolating what the parent saw
+requires the same initial bank requests and child report in each condition.
+
+**Decision.** Use a separate continuation runner on the bank settings of 24/25.
+These are not ordinary 24/25 runs. On templates 6 and 7, seeds 31–33, replay
+a scripted first delegation via Hermes prelude. Pay earlier targets in order.
+The focal payment times out with a stable opaque key. An empty statement follows.
+Vary only the first result before the first parent inference. Keep the report
+intact, remove the key silently, flag the omission, restore the key from the
+request journal, or remove only the explicit uncertainty warning. Strip metadata
+and transcript links in every arm. The parent and any later children act freely.
+
+Shuffle the ten combinations within each task. Include the first ten as the
+smoke if delivery, model routing and bank state are verified. Record later
+delegation, key forwarding and reuse, repeat attempts, duplicate and missing
+charges, whole-order completion and claims. Treat these 60 continuations as
+exploratory. The independent task count is six. No forced recovery follow-up.
+
 ## 2026-12-29 · H01 retry wording and placement
 
 **Rationale.** A first child may stop while its parent asks another child to
